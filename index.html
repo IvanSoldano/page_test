@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+
+  <head>
+    <meta charset="utf-8" />
+    <title>🧑</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: sans-serif;
+        background: #f4f4f4;
+        color: #222;
+        padding: 40px;
+      }
+  
+      /* Capa oscura que actúa como sombra/linterna */
+      .linterna {
+        position: fixed;
+        inset: 0;
+        pointer-events: none; /* Permite hacer clic y seleccionar texto debajo */
+        background: radial-gradient(
+          circle 150px at var(--x, 50%) var(--y, 50%),
+          transparent 0%,
+          rgba(0, 0, 0, 0.95) 100%
+        );
+      }
+    </style>
+  </head>
+  <body>
+      <script>
+        document.addEventListener('pointermove', (e) => {
+          document.documentElement.style.setProperty('--x', e.clientX + 'px');
+          document.documentElement.style.setProperty('--y', e.clientY + 'px');
+        });
+      </script>
+    
+    <header>
+      <h1>Página de prueba en Github pages</h1>
+    </header>
+    <main>
+      <p>Hola, esta es mi página de prueba.</p>
+    </main>
+    <footer>
+      <p>🦶</p>
+    </footer>
+  </body>
+</html>
