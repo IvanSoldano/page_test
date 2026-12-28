@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PoC: SVG + svg-pan-zoom — Mapa Geográfico Multicapa</title>
+    <script src="https://unpkg.com/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js"></script>
+    <style>
+      :root {
+        --bg: #0b1120;
+        --panel: #162033;
+        --panel-border: #293548;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --fe-color: #38bdf8;
+        --be-color: #a855f7;
+        --db-color: #10b981;
+        --tx-color: #f59e0b;
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        overflow: hidden;
+      }
+
+      .layout { display: flex; height: 100vh; width: 100vw; }
+
+      aside.sidebar {
+        width: 315px;
+        min-width: 270px;
+        background: var(--panel);
+        border-right: 1px solid var(--panel-border);
+        display: flex;
+        flex-direction: column;
+        z-index: 10;
+      }
+
+      .sidebar-header {
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--panel-border);
+      }
+      .sidebar-header h1 { margin: 0 0 3px 0; font-size: 14px; font-weight: 600; }
+      .sidebar-header .subtitle { font-size: 12px; color: var(--muted); }
+      .sidebar-header a { color: var(--accent); text-decoration: none; }
+
+      .controls {
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--panel-border);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .section-label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+
+      .layer-list { display: flex; flex-direction: column; gap: 5px; }
+      .layer-row { display: flex; align-items: center; gap: 6px; }
+
+      .layer-focus-btn {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--panel-border);
+        background: #0f172a;
+        color: var(--text);
+        font-size: 12px;
+        cursor: pointer;
+        text-align: left;
+      }
+      .layer-focus-btn.active {
+        border-color: var(--accent);
+        background: rgba(56, 189, 248, 0.14);
+        font-weight: 600;
+      }
+      .layer-focus-btn.hidden-layer { opacity: 0.45; }
+
+      .eye-btn {
+        width: 30px;
+        height: 30px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        border: 1px solid var(--panel-border);
+        background: #0f172a;
+        color: var(--text);
+        cursor: pointer;
+        font-size: 13px;
+      }
+      .eye-btn.off { opacity: 0.4; }
+
+      .tx-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 10px;
+        border-radius: 6px;
+        background: #0f172a;
+        border: 1px solid var(--panel-border);
+        font-size: 12px;
+        cursor: pointer;
+        user-select: none;
+      }
+      .tx-toggle-left { display: flex; align-items: center; gap: 7px; }
+      .tx-toggle input { margin: 0; accent-color: var(--tx-color); }
+
+      .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+      .dot-frontend { background: var(--fe-color); }
+      .dot-backend { background: var(--be-color); }
+      .dot-bbdd { background: var(--db-color); }
+      .dot-tx { background: var(--tx-color); }
+
+      .search-row { display: flex; gap: 6px; }
+      .search-row input {
+        flex: 1;
+        padding: 6px 9px;
+        border-radius: 6px;
+        border: 1px solid var(--panel-border);
+        background: #0f172a;
+        color: var(--text);
+        font-size: 12px;
+      }
+
+      .btn {
+        padding: 6px 9px;
+        border-radius: 6px;
+        border: 1px solid var(--panel-border);
+        background: #0f172a;
+        color: var(--text);
+        font-size: 12px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .btn:hover { border-color: var(--accent); color: var(--accent); }
+
+      .entity-list { flex: 1; overflow-y: auto; padding: 6px 10px 16px; }
+      .group-title {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        margin: 12px 6px 5px;
+      }
+      .entity-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 9px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 12px;
+        border: 1px solid transparent;
+      }
+      .entity-item:hover { background: rgba(56, 189, 248, 0.08); }
+      .entity-item.active {
+        background: rgba(56, 189, 248, 0.16);
+        border-color: rgba(56, 189, 248, 0.45);
+      }
+      .entity-item .meta { font-size: 10px; color: var(--muted); }
+
+      .canvas-wrap {
+        position: relative;
+        flex: 1;
+        height: 100%;
+        background: radial-gradient(circle at 25% 25%, #131d31 0%, #090e1a 100%);
+      }
+
+      #map-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        cursor: grab;
+      }
+      #map-svg:active { cursor: grabbing; }
+
+      /* SVG node & edge styling */
+      .territory rect { cursor: pointer; transition: stroke 0.15s ease; }
+      .territory.macro rect { fill: rgba(30, 41, 59, 0.35); stroke: #475569; stroke-width: 2; stroke-dasharray: 8 6; }
+      .territory.system rect { fill: rgba(30, 58, 138, 0.16); stroke: #3b82f6; stroke-width: 1.5; }
+      .territory.subsystem rect { fill: rgba(59, 130, 246, 0.12); stroke: #60a5fa; stroke-width: 1; stroke-dasharray: 4 4; }
+      .territory.highlighted rect { stroke: #fde047; stroke-width: 2.8; }
+
+      .territory text {
+        font-family: system-ui, sans-serif;
+        font-weight: 700;
+        fill: #cbd5e1;
+        cursor: pointer;
+        user-select: none;
+      }
+      .territory.macro text { font-size: 14px; fill: #e2e8f0; }
+      .territory.system text { font-size: 12px; }
+      .territory.subsystem text { font-size: 10.5px; fill: #93c5fd; }
+
+      .svg-node {
+        cursor: pointer;
+        transition: opacity 0.18s ease;
+      }
+      .svg-node rect, .svg-node polygon { stroke-width: 1.5; }
+      .svg-node.frontend rect { fill: #0369a1; stroke: #38bdf8; }
+      .svg-node.backend rect { fill: #6b21a8; stroke: #c084fc; }
+      .svg-node.etl_job polygon { fill: #7c2d12; stroke: #fb923c; }
+      .svg-node.bbdd rect { fill: #065f46; stroke: #34d399; }
+
+      .svg-node text {
+        fill: #f8fafc;
+        font-size: 9.5px;
+        font-weight: 600;
+        font-family: system-ui, sans-serif;
+        pointer-events: none;
+        user-select: none;
+      }
+
+      .svg-node.dimmed { opacity: 0.14; }
+      .svg-node.highlighted rect,
+      .svg-node.highlighted polygon {
+        stroke: #fde047;
+        stroke-width: 3;
+      }
+
+      .svg-edge { transition: opacity 0.18s ease; pointer-events: none; }
+      .svg-edge path {
+        fill: none;
+        stroke: #f59e0b;
+        stroke-width: 1.6;
+        stroke-dasharray: 5 3;
+      }
+      .svg-edge rect.lbl-bg { fill: #0b1120; fill-opacity: 0.88; rx: 3; }
+      .svg-edge text {
+        fill: #fde68a;
+        font-size: 8.5px;
+        font-family: system-ui, sans-serif;
+      }
+      .svg-edge.dimmed { opacity: 0.1; }
+      .svg-edge.dimmed text, .svg-edge.dimmed rect.lbl-bg { opacity: 0; }
+
+      .zoomed-out .svg-edge text,
+      .zoomed-out .svg-edge rect.lbl-bg,
+      .zoomed-out .svg-node text {
+        opacity: 0;
+      }
+
+      .hud-top-right {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        z-index: 5;
+      }
+      .zoom-badge {
+        font-size: 12px;
+        color: var(--muted);
+        background: rgba(15, 23, 42, 0.88);
+        border: 1px solid var(--panel-border);
+        padding: 5px 10px;
+        border-radius: 6px;
+      }
+
+      .tooltip {
+        position: absolute;
+        pointer-events: none;
+        background: rgba(15, 23, 42, 0.96);
+        border: 1px solid var(--panel-border);
+        border-radius: 6px;
+        padding: 6px 9px;
+        font-size: 11px;
+        max-width: 240px;
+        z-index: 20;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      }
+      .tooltip.hidden { display: none; }
+      .tooltip strong { display: block; font-size: 12px; margin-bottom: 2px; }
+      .tooltip span { color: var(--muted); }
+
+      .minimap {
+        position: absolute;
+        left: 12px;
+        bottom: 12px;
+        width: 190px;
+        height: 110px;
+        background: rgba(15, 23, 42, 0.88);
+        border: 1px solid var(--panel-border);
+        border-radius: 8px;
+        overflow: hidden;
+        z-index: 5;
+        cursor: pointer;
+      }
+      .minimap svg { width: 100%; height: 100%; display: block; }
+
+      .detail-panel {
+        position: absolute;
+        right: 12px;
+        bottom: 12px;
+        width: 325px;
+        max-height: 48vh;
+        overflow-y: auto;
+        background: rgba(22, 32, 51, 0.96);
+        border: 1px solid var(--panel-border);
+        border-radius: 10px;
+        padding: 13px;
+        z-index: 6;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      }
+      .detail-panel.hidden { display: none; }
+      .detail-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .detail-header h2 { margin: 0; font-size: 14px; }
+      .detail-badges { display: flex; gap: 5px; margin-bottom: 8px; flex-wrap: wrap; }
+      .badge {
+        font-size: 10px;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: #0f172a;
+        border: 1px solid var(--panel-border);
+        color: var(--muted);
+      }
+      .detail-desc { font-size: 12px; line-height: 1.45; color: #cbd5e1; margin: 0 0 10px 0; }
+      .detail-relations {
+        font-size: 12px;
+        color: var(--muted);
+        border-top: 1px solid var(--panel-border);
+        padding-top: 8px;
+      }
+      .detail-relations ul { margin: 5px 0 0; padding-left: 0; list-style: none; }
+      .detail-relations li { margin-bottom: 4px; }
+      .rel-link {
+        background: rgba(56, 189, 248, 0.08);
+        border: 1px solid rgba(56, 189, 248, 0.25);
+        color: var(--text);
+        border-radius: 4px;
+        padding: 2px 6px;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .rel-link:hover { border-color: var(--accent); color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <h1>SVG + svg-pan-zoom · Mapa</h1>
+          <div class="subtitle">
+            <a href="../index.html">← Inicio</a> · <a href="../poc-leaflet/index.html">Leaflet</a> · <a href="../poc-cytoscape/index.html">Cytoscape</a>
+          </div>
+        </div>
+
+        <div class="controls">
+          <div>
+            <div class="section-label">Capa en foco (atenúa las demás)</div>
+            <div class="layer-list">
+              <div class="layer-row">
+                <button class="layer-focus-btn active" data-focus-layer="frontend">
+                  <span class="dot dot-frontend"></span> Frontend
+                </button>
+                <button class="eye-btn" data-eye-layer="frontend" title="Mostrar / ocultar Frontend">👁</button>
+              </div>
+              <div class="layer-row">
+                <button class="layer-focus-btn" data-focus-layer="backend">
+                  <span class="dot dot-backend"></span> Backend
+                </button>
+                <button class="eye-btn" data-eye-layer="backend" title="Mostrar / ocultar Backend">👁</button>
+              </div>
+              <div class="layer-row">
+                <button class="layer-focus-btn" data-focus-layer="bbdd">
+                  <span class="dot dot-bbdd"></span> BBDD
+                </button>
+                <button class="eye-btn" data-eye-layer="bbdd" title="Mostrar / ocultar BBDD">👁</button>
+              </div>
+            </div>
+          </div>
+
+          <label class="tx-toggle">
+            <span class="tx-toggle-left">
+              <span class="dot dot-tx"></span>
+              Transacciones / Conexiones
+            </span>
+            <input id="tx-checkbox" type="checkbox" checked />
+          </label>
+
+          <div class="search-row">
+            <input id="search-input" type="search" placeholder="Buscar sistema, app, servicio, tabla..." />
+            <button id="reset-btn" class="btn" title="Vista panorámica">Reset</button>
+          </div>
+        </div>
+
+        <div id="entity-list" class="entity-list"></div>
+      </aside>
+
+      <main class="canvas-wrap">
+        <div class="hud-top-right">
+          <span id="zoom-badge" class="zoom-badge">Zoom: 100%</span>
+        </div>
+
+        <svg id="map-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 840">
+          <defs>
+            <marker id="arrow-tx" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" />
+            </marker>
+          </defs>
+          <g id="viewport">
+            <g id="layer-base"></g>
+            <g id="layer-tx"></g>
+            <g id="layer-frontend"></g>
+            <g id="layer-backend"></g>
+            <g id="layer-bbdd"></g>
+          </g>
+        </svg>
+
+        <div id="tooltip" class="tooltip hidden"></div>
+
+        <div id="minimap" class="minimap" title="Clic para centrar">
+          <svg id="minimap-svg" viewBox="0 0 1500 840" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+
+        <section id="detail-panel" class="detail-panel hidden" aria-live="polite">
+          <div class="detail-header">
+            <h2 id="detail-title"></h2>
+            <button id="detail-close" class="btn" aria-label="Cerrar">✕</button>
+          </div>
+          <div id="detail-badges" class="detail-badges"></div>
+          <p id="detail-desc" class="detail-desc"></p>
+          <div id="detail-relations" class="detail-relations"></div>
+        </section>
+      </main>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

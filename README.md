@@ -4,14 +4,16 @@
 
 Pruebas de concepto 100% estáticas (desplegadas en GitHub Pages desde `public/`) para evaluar distintas librerías de visualización sobre un mismo modelo geográfico multicapa:
 * **Territorios base fijos (Bertalanffy):** Macro-sistemas (`Sistema Transaccional`, `Sistema Estadístico`), sistemas y subsistemas con posición y tamaño constantes.
-* **3 capas principales:** `frontend`, `backend`, `bbdd` con foco (atenuación de las demás) y visibilidad independiente (`👁`).
+* **3 capas principales:** `frontend`, `backend`, `bbdd` con foco (atenuación de las demás) y visibilidad independiente (`👁`, persistida aunque cambies el foco).
 * **Capa combinacional:** `Transacciones / Conexiones` superpuesta sobre el mapa.
 
 ## Estructura
 
-* [`public/data.json`](./public/data.json): Fuente de datos única compartida entre todos los PoCs.
-* [`public/poc-cytoscape/`](./public/poc-cytoscape/index.html): PoC con **Cytoscape.js** ([notas técnicas](./public/poc-cytoscape/NOTES.md)).
+* [`public/data.json`](./public/data.json): Fuente de datos única compartida entre los PoCs actuales.
+* [`public/poc-svg/`](./public/poc-svg/index.html): PoC con **SVG + `svg-pan-zoom`** ([notas técnicas](./public/poc-svg/NOTES.md)).
 * [`public/poc-leaflet/`](./public/poc-leaflet/index.html): PoC con **Leaflet `CRS.Simple`** ([notas técnicas](./public/poc-leaflet/NOTES.md)).
+* [`public/poc-cytoscape/`](./public/poc-cytoscape/index.html): PoC con **Cytoscape.js** adaptado a territorios fijos ([notas técnicas](./public/poc-cytoscape/NOTES.md)).
+* [`public/poc-cytoscape-legacy/`](./public/poc-cytoscape-legacy/index.html): Referencia histórica de Cytoscape con *compound nodes* y esquema anterior (`data-legacy.json`).
 
 ## Prueba local
 
