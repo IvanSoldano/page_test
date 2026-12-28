@@ -1,43 +1,46 @@
+const PRINCIPAL_LAYERS = ['frontend', 'backend', 'bbdd'];
+
 const LAYER_LABELS = {
-  systems: 'Sistemas y Contenedores',
-  db: 'Bases de Datos y Tablas',
-  etl: 'Procesos ETL / CDC',
+  base: 'Territorios (Sistemas)',
+  frontend: 'Frontend',
+  backend: 'Backend',
+  bbdd: 'BBDD',
 };
 
 const state = {
   raw: null,
   cy: null,
-  layers: {
-    systems: true,
-    db: true,
-    etl: true,
+  focusLayer: 'frontend',
+  visibleLayers: {
+    frontend: true,
+    backend: true,
+    bbdd: true,
   },
+  showTx: true,
   selectedId: null,
   search: '',
 };
 
 async function init() {
   const res = await fetch('../data.json');
-  if (!res.ok) {
-    throw new Error(`No se pudo cargar data.json (${res.status})`);
-  }
+  if (!res.ok) throw new Error(`No se pudo cargar data.json (${res.status})`);
   state.raw = await res.json();
 
-  const elements = buildElements(state.raw);
-  state.cy = createCytoscape(elements);
-
+  state.cy = createCytoscape(buildElements(state.raw));
   bindUI();
-  applyLayerVisibility();
+  initMinimap();
+  applyVisualState();
   renderSidebar();
   resetView(false);
 }
 
 function buildElements(data) {
   const nodes = data.nodes.map((n) => {
-    const pos = n.position
-      ? { x: n.position.x, y: n.position.y }
-      : n.bounds
-        ? { x: n.bounds.x + n.bounds.w / 2, y: n.bounds.y + n.bounds.h / 2 }
+    const isBase = n.layer === 'base';
+    const pos = isBase && n.bounds
+      ? { x: n.bounds.x + n.bounds.w / 2, y: n.bounds.y + n.bounds.h / 2 }
+      : n.position
+        ? { x: n.position.x, y: n.position.y }
         : { x: 0, y: 0 };
 
     return {
@@ -47,12 +50,13 @@ function buildElements(data) {
         label: n.label,
         type: n.type,
         layer: n.layer,
-        parent: n.parentId || undefined,
+        parentId: n.parentId || null,
         description: n.description || '',
-        boundsW: n.bounds ? n.bounds.w : undefined,
-        boundsH: n.bounds ? n.bounds.h : undefined,
+        w: n.bounds ? n.bounds.w : 88,
+        h: n.bounds ? n.bounds.h : 30,
       },
       position: pos,
+      grabbable: !isBase,
     };
   });
 
@@ -62,7 +66,6 @@ function buildElements(data) {
       id: e.id,
       source: e.source,
       target: e.target,
-      layer: e.layer,
       label: e.label || '',
     },
   }));
@@ -75,162 +78,148 @@ function createCytoscape(elements) {
     container: document.getElementById('cy'),
     elements,
     layout: { name: 'preset' },
-    minZoom: 0.2,
-    maxZoom: 2.5,
+    minZoom: 0.25,
+    maxZoom: 2.8,
     wheelSensitivity: 0.25,
     style: [
       {
-        selector: 'node',
-        style: {
-          label: 'data(label)',
-          color: '#f1f5f9',
-          'font-size': 12,
-          'font-family': 'system-ui, -apple-system, sans-serif',
-          'text-valign': 'center',
-          'text-halign': 'center',
-          'text-wrap': 'wrap',
-          'text-max-width': 130,
-          'background-color': '#1e293b',
-          'border-width': 1.5,
-          'border-color': '#475569',
-        },
-      },
-      {
-        selector: 'node[type="system"], node[type="warehouse"]',
+        selector: 'node[layer="base"]',
         style: {
           shape: 'round-rectangle',
+          width: 'data(w)',
+          height: 'data(h)',
+          label: 'data(label)',
           'text-valign': 'top',
           'text-halign': 'left',
           'text-margin-x': 12,
           'text-margin-y': 16,
-          'font-size': 14,
+          'font-family': 'system-ui, sans-serif',
           'font-weight': 700,
-          'background-color': 'rgba(30, 58, 138, 0.22)',
-          'border-color': '#3b82f6',
-          'border-width': 2,
-          padding: 28,
-          'min-width': 260,
-          'min-height': 140,
+          'font-size': 13,
+          color: '#cbd5e1',
+          'z-index': 1,
         },
       },
       {
-        selector: 'node[type="warehouse"]',
+        selector: 'node[type="macro-system"]',
         style: {
-          'background-color': 'rgba(14, 116, 144, 0.22)',
-          'border-color': '#06b6d4',
+          'background-color': 'rgba(30, 41, 59, 0.35)',
+          'border-color': '#475569',
+          'border-width': 2,
+          'border-style': 'dashed',
+          'font-size': 15,
+          color: '#e2e8f0',
+          'z-index': 1,
+        },
+      },
+      {
+        selector: 'node[type="system"]',
+        style: {
+          'background-color': 'rgba(30, 58, 138, 0.16)',
+          'border-color': '#3b82f6',
+          'border-width': 1.5,
+          'z-index': 2,
         },
       },
       {
         selector: 'node[type="subsystem"]',
         style: {
+          'background-color': 'rgba(59, 130, 246, 0.12)',
+          'border-color': '#60a5fa',
+          'border-width': 1,
+          'border-style': 'dotted',
+          'font-size': 11,
+          'z-index': 3,
+        },
+      },
+      {
+        selector: 'node[layer!="base"]',
+        style: {
           shape: 'round-rectangle',
+          width: 92,
+          height: 30,
+          label: 'data(label)',
+          'font-size': 10,
+          'font-weight': 600,
+          color: '#f8fafc',
           'text-valign': 'center',
           'text-halign': 'center',
-          'font-size': 12,
-          'font-weight': 600,
-          'background-color': 'rgba(59, 130, 246, 0.18)',
-          'border-color': '#60a5fa',
-          'border-style': 'dashed',
-          width: 220,
-          height: 54,
+          'text-wrap': 'wrap',
+          'text-max-width': 84,
+          'border-width': 1.5,
+          'z-index': 20,
+          'transition-property': 'opacity',
+          'transition-duration': '180ms',
         },
       },
       {
-        selector: 'node[type="database"]',
-        style: {
-          shape: 'round-rectangle',
-          'text-valign': 'top',
-          'text-halign': 'left',
-          'text-margin-x': 10,
-          'text-margin-y': 14,
-          'font-size': 12,
-          'font-weight': 600,
-          'background-color': 'rgba(6, 78, 59, 0.28)',
-          'border-color': '#10b981',
-          padding: 20,
-          'min-width': 220,
-          'min-height': 90,
-        },
+        selector: 'node[layer="frontend"]',
+        style: { 'background-color': '#0369a1', 'border-color': '#38bdf8' },
       },
       {
-        selector: 'node[type="table"]',
-        style: {
-          shape: 'rectangle',
-          width: 118,
-          height: 38,
-          'font-size': 11,
-          'background-color': '#064e3b',
-          'border-color': '#34d399',
-        },
+        selector: 'node[layer="backend"]',
+        style: { 'background-color': '#6b21a8', 'border-color': '#c084fc' },
       },
       {
         selector: 'node[type="etl_job"]',
+        style: { shape: 'hexagon', width: 96, height: 34 },
+      },
+      {
+        selector: 'node[layer="bbdd"]',
         style: {
-          shape: 'hexagon',
-          width: 120,
-          height: 56,
-          'font-size': 11,
-          'font-weight': 600,
-          'background-color': '#78350f',
-          'border-color': '#f59e0b',
+          shape: 'rectangle',
+          'background-color': '#065f46',
+          'border-color': '#34d399',
         },
       },
       {
         selector: 'edge',
         style: {
-          width: 2,
+          width: 1.6,
           'curve-style': 'bezier',
           'target-arrow-shape': 'triangle',
-          'arrow-scale': 0.9,
+          'arrow-scale': 0.8,
+          'line-color': '#f59e0b',
+          'target-arrow-color': '#f59e0b',
           label: 'data(label)',
-          'font-size': 10,
-          color: '#cbd5e1',
-          'text-background-color': '#0f172a',
+          'font-size': 9,
+          color: '#fde68a',
+          'text-background-color': '#0b1120',
           'text-background-opacity': 0.85,
-          'text-background-padding': 3,
+          'text-background-padding': 2,
           'text-rotation': 'autorotate',
-          'line-color': '#64748b',
-          'target-arrow-color': '#64748b',
+          'z-index': 15,
+          'transition-property': 'opacity',
+          'transition-duration': '180ms',
         },
       },
       {
-        selector: 'edge[layer="systems"]',
+        selector: '.dimmed',
         style: {
-          'line-color': '#60a5fa',
-          'target-arrow-color': '#60a5fa',
+          opacity: 0.13,
+          'z-index': 10,
         },
       },
       {
-        selector: 'edge[layer="db"]',
+        selector: 'edge.dimmed',
         style: {
-          'line-color': '#34d399',
-          'target-arrow-color': '#34d399',
-          'line-style': 'dotted',
-        },
-      },
-      {
-        selector: 'edge[layer="etl"]',
-        style: {
-          'line-color': '#fbbf24',
-          'target-arrow-color': '#fbbf24',
-          'line-style': 'dashed',
+          opacity: 0.1,
+          label: '',
+          'z-index': 9,
         },
       },
       {
         selector: '.highlighted',
         style: {
-          'border-color': '#38bdf8',
-          'border-width': 3.5,
-          'overlay-color': '#38bdf8',
-          'overlay-opacity': 0.14,
+          'border-color': '#fde047',
+          'border-width': 3,
+          opacity: 1,
           'z-index': 999,
         },
       },
       {
         selector: '.zoomed-out',
-        style: {
-          label: '',
-        },
+        style: { label: '' },
       },
     ],
   });
@@ -240,101 +229,127 @@ function createCytoscape(elements) {
   });
 
   cy.on('tap', (evt) => {
-    if (evt.target === cy) {
-      clearSelection();
-    }
+    if (evt.target === cy) clearSelection();
   });
 
-  cy.on('zoom', () => {
+  cy.on('mouseover', 'node', (evt) => {
+    showTooltip(evt.target, evt.renderedPosition);
+  });
+
+  cy.on('mousemove', 'node', (evt) => {
+    showTooltip(evt.target, evt.renderedPosition);
+  });
+
+  cy.on('mouseout', 'node', () => {
+    document.getElementById('tooltip').classList.add('hidden');
+  });
+
+  cy.on('zoom pan', () => {
     updateZoomUI();
+    updateMinimapViewport();
   });
 
   return cy;
 }
 
 function bindUI() {
-  document.querySelectorAll('input[data-layer]').forEach((checkbox) => {
-    checkbox.addEventListener('change', (e) => {
-      const layer = e.target.dataset.layer;
-      state.layers[layer] = e.target.checked;
-      applyLayerVisibility();
+  document.querySelectorAll('.layer-focus-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const layer = btn.dataset.focusLayer;
+      state.focusLayer = layer;
+      if (!state.visibleLayers[layer]) {
+        state.visibleLayers[layer] = true;
+      }
+      applyVisualState();
+      syncLayerButtons();
     });
   });
 
-  const searchInput = document.getElementById('search-input');
-  searchInput.addEventListener('input', (e) => {
+  document.querySelectorAll('.eye-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const layer = btn.dataset.eyeLayer;
+      state.visibleLayers[layer] = !state.visibleLayers[layer];
+      applyVisualState();
+      syncLayerButtons();
+    });
+  });
+
+  document.getElementById('tx-checkbox').addEventListener('change', (e) => {
+    state.showTx = e.target.checked;
+    applyVisualState();
+  });
+
+  document.getElementById('search-input').addEventListener('input', (e) => {
     state.search = e.target.value.trim().toLowerCase();
     renderSidebar();
   });
 
-  document.getElementById('reset-btn').addEventListener('click', () => {
-    resetView(true);
-  });
+  document.getElementById('reset-btn').addEventListener('click', () => resetView(true));
+  document.getElementById('detail-close').addEventListener('click', () => clearSelection());
+}
 
-  document.getElementById('detail-close').addEventListener('click', () => {
-    clearSelection();
+function syncLayerButtons() {
+  document.querySelectorAll('.layer-focus-btn').forEach((btn) => {
+    const layer = btn.dataset.focusLayer;
+    btn.classList.toggle('active', state.focusLayer === layer);
+    btn.classList.toggle('hidden-layer', !state.visibleLayers[layer]);
+  });
+  document.querySelectorAll('.eye-btn').forEach((btn) => {
+    const layer = btn.dataset.eyeLayer;
+    btn.classList.toggle('off', !state.visibleLayers[layer]);
   });
 }
 
-function applyLayerVisibility() {
-  const { cy, layers } = state;
+function applyVisualState() {
+  const { cy, focusLayer, visibleLayers, showTx, selectedId } = state;
 
   cy.batch(() => {
-    cy.nodes().forEach((node) => {
-      const visible = Boolean(layers[node.data('layer')]);
-      node.style('display', visible ? 'element' : 'none');
+    cy.nodes('[layer!="base"]').forEach((node) => {
+      const layer = node.data('layer');
+      const isVisible = Boolean(visibleLayers[layer]);
+      node.style('display', isVisible ? 'element' : 'none');
+
+      const isFocused = layer === focusLayer || node.id() === selectedId;
+      node.toggleClass('dimmed', !isFocused);
     });
 
     cy.edges().forEach((edge) => {
-      const visible = Boolean(layers[edge.data('layer')]);
+      const src = edge.source();
+      const tgt = edge.target();
+      const endpointsVisible =
+        src.style('display') !== 'none' && tgt.style('display') !== 'none';
+      const visible = showTx && endpointsVisible;
       edge.style('display', visible ? 'element' : 'none');
+
+      const touchesFocus =
+        src.data('layer') === focusLayer ||
+        tgt.data('layer') === focusLayer ||
+        src.id() === selectedId ||
+        tgt.id() === selectedId;
+      edge.toggleClass('dimmed', !touchesFocus);
     });
   });
 }
 
-function ensureLayerVisibleForNode(nodeId) {
-  let current = state.cy.getElementById(nodeId);
-  let changed = false;
-
-  while (current && current.length > 0) {
-    const layer = current.data('layer');
-    if (layer && !state.layers[layer]) {
-      state.layers[layer] = true;
-      const checkbox = document.querySelector(`input[data-layer="${layer}"]`);
-      if (checkbox) checkbox.checked = true;
-      changed = true;
-    }
-    const parentId = current.data('parent');
-    current = parentId ? state.cy.getElementById(parentId) : null;
-  }
-
-  if (changed) {
-    applyLayerVisibility();
-  }
-}
-
 function selectNode(nodeId, focusCamera = true) {
-  ensureLayerVisibleForNode(nodeId);
-
   const { cy } = state;
   const node = cy.getElementById(nodeId);
   if (!node || node.empty()) return;
 
+  const layer = node.data('layer');
+  if (PRINCIPAL_LAYERS.includes(layer)) {
+    state.visibleLayers[layer] = true;
+    state.focusLayer = layer;
+    syncLayerButtons();
+  }
+
   cy.elements().removeClass('highlighted');
   node.addClass('highlighted');
   state.selectedId = nodeId;
+  applyVisualState();
 
   if (focusCamera) {
-    const focusSet = node.union(node.descendants());
-    cy.animate(
-      {
-        fit: {
-          eles: focusSet,
-          padding: 70,
-        },
-      },
-      { duration: 350 }
-    );
+    cy.animate({ fit: { eles: node, padding: 140 } }, { duration: 350 });
   }
 
   renderSidebar();
@@ -345,19 +360,20 @@ function clearSelection() {
   state.cy.elements().removeClass('highlighted');
   state.selectedId = null;
   document.getElementById('detail-panel').classList.add('hidden');
+  applyVisualState();
   renderSidebar();
 }
 
 function resetView(animate = true) {
-  const visible = state.cy.elements(':visible');
-  if (visible.empty()) return;
-
+  const base = state.cy.nodes('[layer="base"]');
+  if (base.empty()) return;
   if (animate) {
-    state.cy.animate({ fit: { eles: visible, padding: 40 } }, { duration: 350 });
+    state.cy.animate({ fit: { eles: base, padding: 30 } }, { duration: 350 });
   } else {
-    state.cy.fit(visible, 40);
+    state.cy.fit(base, 30);
   }
   updateZoomUI();
+  updateMinimapViewport();
 }
 
 function updateZoomUI() {
@@ -367,18 +383,69 @@ function updateZoomUI() {
   const lowDetail = zoom < 0.65;
   state.cy.batch(() => {
     state.cy.edges().toggleClass('zoomed-out', lowDetail);
-    state.cy.nodes('[type="table"]').toggleClass('zoomed-out', lowDetail);
+    state.cy.nodes('[layer!="base"]').toggleClass('zoomed-out', lowDetail);
   });
+}
+
+function showTooltip(node, pos) {
+  const tip = document.getElementById('tooltip');
+  const d = node.data();
+  tip.innerHTML = `<strong>${escapeHtml(d.label)}</strong><span>${escapeHtml(d.type)} · ${escapeHtml(d.layer)}</span>`;
+  tip.style.left = `${pos.x + 14}px`;
+  tip.style.top = `${pos.y + 14}px`;
+  tip.classList.remove('hidden');
+}
+
+function initMinimap() {
+  const svg = document.getElementById('minimap-svg');
+  const baseNodes = state.raw.nodes.filter((n) => n.layer === 'base' && n.bounds);
+  const rects = baseNodes
+    .map((n) => {
+      const fill =
+        n.type === 'macro-system'
+          ? 'rgba(51, 65, 85, 0.35)'
+          : n.type === 'system'
+            ? 'rgba(59, 130, 246, 0.28)'
+            : 'rgba(96, 165, 250, 0.22)';
+      return `<rect x="${n.bounds.x}" y="${n.bounds.y}" width="${n.bounds.w}" height="${n.bounds.h}" fill="${fill}" stroke="#475569" stroke-width="4" rx="8" />`;
+    })
+    .join('');
+
+  svg.innerHTML = `${rects}<rect id="minimap-vp" x="0" y="0" width="100" height="100" fill="rgba(56, 189, 248, 0.14)" stroke="#38bdf8" stroke-width="6" />`;
+
+  document.getElementById('minimap').addEventListener('click', (e) => {
+    const rect = svg.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 1500;
+    const y = ((e.clientY - rect.top) / rect.height) * 840;
+    const pan = state.cy.pan();
+    const zoom = state.cy.zoom();
+    const w = state.cy.width();
+    const h = state.cy.height();
+    state.cy.animate(
+      { pan: { x: w / 2 - x * zoom, y: h / 2 - y * zoom } },
+      { duration: 250 }
+    );
+    void pan;
+  });
+}
+
+function updateMinimapViewport() {
+  const vp = document.getElementById('minimap-vp');
+  if (!vp || !state.cy) return;
+  const ext = state.cy.extent();
+  vp.setAttribute('x', ext.x1);
+  vp.setAttribute('y', ext.y1);
+  vp.setAttribute('width', Math.max(20, ext.w));
+  vp.setAttribute('height', Math.max(20, ext.h));
 }
 
 function renderSidebar() {
   const container = document.getElementById('entity-list');
   container.innerHTML = '';
-
   const query = state.search;
-  const groups = ['systems', 'db', 'etl'];
+  const order = ['base', 'frontend', 'backend', 'bbdd'];
 
-  groups.forEach((layer) => {
+  order.forEach((layer) => {
     const items = state.raw.nodes.filter((n) => {
       if (n.layer !== layer) return false;
       if (!query) return true;
@@ -388,7 +455,6 @@ function renderSidebar() {
         (n.description && n.description.toLowerCase().includes(query))
       );
     });
-
     if (items.length === 0) return;
 
     const title = document.createElement('div');
@@ -399,10 +465,7 @@ function renderSidebar() {
     items.forEach((item) => {
       const row = document.createElement('div');
       row.className = 'entity-item' + (state.selectedId === item.id ? ' active' : '');
-      row.innerHTML = `
-        <span>${escapeHtml(item.label)}</span>
-        <span class="meta">${escapeHtml(item.type)}</span>
-      `;
+      row.innerHTML = `<span>${escapeHtml(item.label)}</span><span class="meta">${escapeHtml(item.type)}</span>`;
       row.addEventListener('click', () => selectNode(item.id, true));
       container.appendChild(row);
     });
@@ -411,38 +474,45 @@ function renderSidebar() {
 
 function renderDetailPanel(node) {
   const panel = document.getElementById('detail-panel');
-  const data = node.data();
+  const d = node.data();
 
-  document.getElementById('detail-title').textContent = data.label;
-  document.getElementById('detail-desc').textContent = data.description || 'Sin descripción.';
+  document.getElementById('detail-title').textContent = d.label;
+  document.getElementById('detail-desc').textContent = d.description || 'Sin descripción.';
 
   const badges = [
-    `<span class="badge">tipo: ${escapeHtml(data.type)}</span>`,
-    `<span class="badge">capa: ${escapeHtml(data.layer)}</span>`,
+    `<span class="badge">tipo: ${escapeHtml(d.type)}</span>`,
+    `<span class="badge">capa: ${escapeHtml(d.layer)}</span>`,
   ];
-  if (data.parent) {
-    const parentLabel = state.cy.getElementById(data.parent).data('label') || data.parent;
+  if (d.parentId) {
+    const parentNode = state.cy.getElementById(d.parentId);
+    const parentLabel = parentNode.nonempty() ? parentNode.data('label') : d.parentId;
     badges.push(`<span class="badge">en: ${escapeHtml(parentLabel)}</span>`);
   }
   document.getElementById('detail-badges').innerHTML = badges.join('');
 
-  const incoming = node.incomers('edge');
-  const outgoing = node.outgoers('edge');
-  const relLines = [];
-
-  incoming.forEach((edge) => {
-    const src = edge.source().data('label');
-    relLines.push(`<li>← <strong>${escapeHtml(src)}</strong> (${escapeHtml(edge.data('label'))})</li>`);
+  const relItems = [];
+  node.incomers('edge').forEach((edge) => {
+    const src = edge.source();
+    relItems.push(
+      `<li>← <button class="rel-link" data-jump="${escapeHtml(src.id())}">${escapeHtml(src.data('label'))} [${escapeHtml(src.data('layer'))}]</button> · ${escapeHtml(edge.data('label'))}</li>`
+    );
   });
-  outgoing.forEach((edge) => {
-    const tgt = edge.target().data('label');
-    relLines.push(`<li>→ <strong>${escapeHtml(tgt)}</strong> (${escapeHtml(edge.data('label'))})</li>`);
+  node.outgoers('edge').forEach((edge) => {
+    const tgt = edge.target();
+    relItems.push(
+      `<li>→ <button class="rel-link" data-jump="${escapeHtml(tgt.id())}">${escapeHtml(tgt.data('label'))} [${escapeHtml(tgt.data('layer'))}]</button> · ${escapeHtml(edge.data('label'))}</li>`
+    );
   });
 
-  document.getElementById('detail-relations').innerHTML =
-    relLines.length > 0
-      ? `<strong>Relaciones (${relLines.length}):</strong><ul>${relLines.join('')}</ul>`
-      : '<em>Sin relaciones directas.</em>';
+  const relContainer = document.getElementById('detail-relations');
+  relContainer.innerHTML =
+    relItems.length > 0
+      ? `<strong>Conexiones (${relItems.length}):</strong><ul>${relItems.join('')}</ul>`
+      : '<em>Sin conexiones directas.</em>';
+
+  relContainer.querySelectorAll('.rel-link').forEach((btn) => {
+    btn.addEventListener('click', () => selectNode(btn.dataset.jump, true));
+  });
 
   panel.classList.remove('hidden');
 }
@@ -457,5 +527,5 @@ function escapeHtml(str) {
 
 init().catch((err) => {
   console.error(err);
-  alert('Error inicializando el mapa: ' + err.message);
+  alert('Error inicializando Cytoscape: ' + err.message);
 });

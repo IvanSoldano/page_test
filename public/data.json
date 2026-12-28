@@ -1,296 +1,345 @@
 {
   "nodes": [
     {
-      "id": "sys-erp",
-      "label": "ERP Core",
-      "type": "system",
-      "layer": "systems",
+      "id": "macro-transaccional",
+      "label": "Sistema Transaccional",
+      "type": "macro-system",
+      "layer": "base",
       "parentId": null,
-      "description": "Sistema central de gestión empresarial, inventario, despacho y facturación.",
-      "bounds": { "x": 40, "y": 40, "w": 480, "h": 400 }
-    },
-    {
-      "id": "sub-erp-billing",
-      "label": "Módulo Facturación",
-      "type": "subsystem",
-      "layer": "systems",
-      "parentId": "sys-erp",
-      "description": "Subsistema encargado de emisión de comprobantes fiscales, retenciones e impuestos.",
-      "bounds": { "x": 65, "y": 100, "w": 430, "h": 110 }
-    },
-    {
-      "id": "db-erp",
-      "label": "PostgreSQL ERP",
-      "type": "database",
-      "layer": "db",
-      "parentId": "sys-erp",
-      "description": "Cluster PostgreSQL 15 transaccional principal del ERP con replicación síncrona.",
-      "bounds": { "x": 65, "y": 230, "w": 430, "h": 190 }
-    },
-    {
-      "id": "db-erp-orders",
-      "label": "erp_prod.orders",
-      "type": "table",
-      "layer": "db",
-      "parentId": "db-erp",
-      "description": "Tabla principal de pedidos confirmados, estados de despacho y totales.",
-      "position": { "x": 150, "y": 295 }
-    },
-    {
-      "id": "db-erp-invoices",
-      "label": "erp_prod.invoices",
-      "type": "table",
-      "layer": "db",
-      "parentId": "db-erp",
-      "description": "Comprobantes fiscales emitidos, CAE/timbrado y vencimientos.",
-      "position": { "x": 280, "y": 295 }
-    },
-    {
-      "id": "db-erp-customers",
-      "label": "erp_prod.customers",
-      "type": "table",
-      "layer": "db",
-      "parentId": "db-erp",
-      "description": "Maestro de clientes fiscales, condiciones de pago y límites de crédito.",
-      "position": { "x": 410, "y": 295 }
-    },
-    {
-      "id": "db-erp-items",
-      "label": "erp_prod.order_items",
-      "type": "table",
-      "layer": "db",
-      "parentId": "db-erp",
-      "description": "Detalle de líneas por pedido, SKU, cantidad y precio unitario.",
-      "position": { "x": 215, "y": 370 }
-    },
-    {
-      "id": "sys-crm",
-      "label": "CRM & Ventas",
-      "type": "system",
-      "layer": "systems",
-      "parentId": null,
-      "description": "Plataforma de gestión comercial, seguimiento de leads, cuentas y soporte postventa.",
-      "bounds": { "x": 40, "y": 480, "w": 480, "h": 250 }
-    },
-    {
-      "id": "db-crm",
-      "label": "MySQL CRM",
-      "type": "database",
-      "layer": "db",
-      "parentId": "sys-crm",
-      "description": "Base de datos operacional MySQL 8 del CRM.",
-      "bounds": { "x": 65, "y": 545, "w": 430, "h": 165 }
-    },
-    {
-      "id": "db-crm-accounts",
-      "label": "crm.accounts",
-      "type": "table",
-      "layer": "db",
-      "parentId": "db-crm",
-      "description": "Cuentas comerciales, ejecutivos asignados y segmento de mercado.",
-      "position": { "x": 150, "y": 625 }
-    },
-    {
-      "id": "db-crm-leads",
-      "label": "crm.leads",
-      "type": "table",
-      "layer": "db",
-      "parentId": "db-crm",
-      "description": "Oportunidades entrantes, fuente de atribución y estado del embudo.",
-      "position": { "x": 280, "y": 625 }
-    },
-    {
-      "id": "db-crm-tickets",
-      "label": "crm.support_tickets",
-      "type": "table",
-      "layer": "db",
-      "parentId": "db-crm",
-      "description": "Casos de soporte, prioridad, SLA objetivo y tiempos de resolución.",
-      "position": { "x": 410, "y": 625 }
+      "description": "Macro-sistema operativo de cara al cliente, ventas, facturación y operación diaria.",
+      "bounds": { "x": 20, "y": 20, "w": 920, "h": 800 }
     },
     {
       "id": "sys-ecom",
       "label": "E-Commerce Storefront",
       "type": "system",
-      "layer": "systems",
+      "layer": "base",
+      "parentId": "macro-transaccional",
+      "description": "Tienda web B2C, catálogo público, carrito y checkout.",
+      "bounds": { "x": 45, "y": 75, "w": 380, "h": 250 }
+    },
+    {
+      "id": "sys-erp",
+      "label": "ERP Core",
+      "type": "system",
+      "layer": "base",
+      "parentId": "macro-transaccional",
+      "description": "Sistema central de gestión empresarial, pedidos, inventario y facturación.",
+      "bounds": { "x": 45, "y": 350, "w": 460, "h": 445 }
+    },
+    {
+      "id": "sub-erp-billing",
+      "label": "Módulo Facturación",
+      "type": "subsystem",
+      "layer": "base",
+      "parentId": "sys-erp",
+      "description": "Subsistema encargado de emisión de comprobantes fiscales e impuestos.",
+      "bounds": { "x": 65, "y": 405, "w": 420, "h": 140 }
+    },
+    {
+      "id": "sys-crm",
+      "label": "CRM & Ventas",
+      "type": "system",
+      "layer": "base",
+      "parentId": "macro-transaccional",
+      "description": "Plataforma comercial, seguimiento de leads, cuentas y soporte postventa.",
+      "bounds": { "x": 535, "y": 350, "w": 380, "h": 445 }
+    },
+    {
+      "id": "macro-estadistico",
+      "label": "Sistema Estadístico",
+      "type": "macro-system",
+      "layer": "base",
       "parentId": null,
-      "description": "Tienda web B2C, catálogo público, checkout y pasarela de pagos.",
-      "bounds": { "x": 610, "y": 40, "w": 300, "h": 160 }
+      "description": "Macro-sistema analítico encargado de ingesta, consolidación histórica y tableros BI.",
+      "bounds": { "x": 980, "y": 20, "w": 500, "h": 800 }
+    },
+    {
+      "id": "sys-ingest",
+      "label": "Ingesta & ETL",
+      "type": "system",
+      "layer": "base",
+      "parentId": "macro-estadistico",
+      "description": "Orquestación de pipelines CDC en tiempo real y cargas batch nocturnas.",
+      "bounds": { "x": 1005, "y": 85, "w": 450, "h": 255 }
     },
     {
       "id": "sys-dwh",
-      "label": "Data Warehouse (Analytics)",
-      "type": "warehouse",
-      "layer": "systems",
-      "parentId": null,
-      "description": "Repositorio analítico central para tableros de BI, finanzas y métricas de SLA.",
-      "bounds": { "x": 1000, "y": 190, "w": 400, "h": 380 }
+      "label": "Data Warehouse & BI",
+      "type": "system",
+      "layer": "base",
+      "parentId": "macro-estadistico",
+      "description": "Repositorio analítico central y capa de visualización ejecutiva.",
+      "bounds": { "x": 1005, "y": 375, "w": 450, "h": 420 }
+    },
+
+    {
+      "id": "fe-ecom-store",
+      "label": "Storefront Web",
+      "type": "app",
+      "layer": "frontend",
+      "parentId": "sys-ecom",
+      "description": "Aplicación Next.js pública con catálogo y buscador de productos.",
+      "position": { "x": 145, "y": 155 }
+    },
+    {
+      "id": "fe-ecom-checkout",
+      "label": "Checkout SPA",
+      "type": "app",
+      "layer": "frontend",
+      "parentId": "sys-ecom",
+      "description": "Flujo de pago, cupones y confirmación de compra.",
+      "position": { "x": 315, "y": 155 }
+    },
+    {
+      "id": "fe-erp-billing",
+      "label": "Portal Facturas",
+      "type": "app",
+      "layer": "frontend",
+      "parentId": "sub-erp-billing",
+      "description": "Interfaz web para emisión, reimpresión y anulación de comprobantes.",
+      "position": { "x": 160, "y": 475 }
+    },
+    {
+      "id": "fe-erp-admin",
+      "label": "ERP Backoffice",
+      "type": "app",
+      "layer": "frontend",
+      "parentId": "sys-erp",
+      "description": "Consola operativa para gestión de pedidos, stock y clientes.",
+      "position": { "x": 150, "y": 605 }
+    },
+    {
+      "id": "fe-crm-portal",
+      "label": "CRM Desk UI",
+      "type": "app",
+      "layer": "frontend",
+      "parentId": "sys-crm",
+      "description": "Aplicación web usada por ejecutivos comerciales y agentes de soporte.",
+      "position": { "x": 640, "y": 445 }
+    },
+    {
+      "id": "fe-airflow-ui",
+      "label": "Airflow Monitor",
+      "type": "app",
+      "layer": "frontend",
+      "parentId": "sys-ingest",
+      "description": "Consola de monitoreo de DAGs, reintentos y alertas de ingesta.",
+      "position": { "x": 1120, "y": 165 }
+    },
+    {
+      "id": "fe-bi-dashboards",
+      "label": "Tableros BI",
+      "type": "app",
+      "layer": "frontend",
+      "parentId": "sys-dwh",
+      "description": "Portal de reportes gerenciales de ventas, retención y SLA.",
+      "position": { "x": 1230, "y": 455 }
+    },
+
+    {
+      "id": "be-ecom-bff",
+      "label": "E-Com BFF / API",
+      "type": "service",
+      "layer": "backend",
+      "parentId": "sys-ecom",
+      "description": "Backend-for-Frontend en Node.js que coordina carrito, pagos y ERP.",
+      "position": { "x": 230, "y": 225 }
+    },
+    {
+      "id": "be-erp-billing",
+      "label": "Billing Service",
+      "type": "service",
+      "layer": "backend",
+      "parentId": "sub-erp-billing",
+      "description": "Microservicio fiscal integrado con autoridad tributaria.",
+      "position": { "x": 340, "y": 475 }
+    },
+    {
+      "id": "be-erp-orders",
+      "label": "Orders Service",
+      "type": "service",
+      "layer": "backend",
+      "parentId": "sys-erp",
+      "description": "Servicio core de órdenes, reserva de stock y despacho.",
+      "position": { "x": 340, "y": 605 }
+    },
+    {
+      "id": "be-crm-api",
+      "label": "CRM API",
+      "type": "service",
+      "layer": "backend",
+      "parentId": "sys-crm",
+      "description": "API REST de cuentas, oportunidades y tickets de soporte.",
+      "position": { "x": 795, "y": 445 }
+    },
+    {
+      "id": "be-crm-sync",
+      "label": "Lead Sync Worker",
+      "type": "service",
+      "layer": "backend",
+      "parentId": "sys-crm",
+      "description": "Worker asíncrono para enriquecimiento y deduplicación de leads.",
+      "position": { "x": 720, "y": 540 }
+    },
+    {
+      "id": "be-etl-cdc",
+      "label": "Debezium CDC",
+      "type": "etl_job",
+      "layer": "backend",
+      "parentId": "sys-ingest",
+      "description": "Pipeline Kafka + Debezium que captura cambios en tiempo real del ERP.",
+      "position": { "x": 1330, "y": 165 }
+    },
+    {
+      "id": "be-etl-crm",
+      "label": "DAG CRM Nocturno",
+      "type": "etl_job",
+      "layer": "backend",
+      "parentId": "sys-ingest",
+      "description": "Job batch diario (02:00 UTC) que extrae cuentas y tickets del CRM.",
+      "position": { "x": 1225, "y": 275 }
+    },
+    {
+      "id": "be-bi-query",
+      "label": "OLAP Query Engine",
+      "type": "service",
+      "layer": "backend",
+      "parentId": "sys-dwh",
+      "description": "Motor analítico y capa semántica para consultas de tableros BI.",
+      "position": { "x": 1230, "y": 545 }
+    },
+
+    {
+      "id": "db-ecom-cart",
+      "label": "redis.cart_sessions",
+      "type": "table",
+      "layer": "bbdd",
+      "parentId": "sys-ecom",
+      "description": "Almacén en memoria de carritos activos y sesiones de checkout.",
+      "position": { "x": 230, "y": 290 }
+    },
+    {
+      "id": "db-erp-invoices",
+      "label": "erp.invoices",
+      "type": "table",
+      "layer": "bbdd",
+      "parentId": "sub-erp-billing",
+      "description": "Comprobantes fiscales emitidos, CAE/timbrado y vencimientos.",
+      "position": { "x": 250, "y": 518 }
+    },
+    {
+      "id": "db-erp-orders",
+      "label": "erp.orders",
+      "type": "table",
+      "layer": "bbdd",
+      "parentId": "sys-erp",
+      "description": "Tabla principal de pedidos confirmados y estados de despacho.",
+      "position": { "x": 135, "y": 705 }
+    },
+    {
+      "id": "db-erp-customers",
+      "label": "erp.customers",
+      "type": "table",
+      "layer": "bbdd",
+      "parentId": "sys-erp",
+      "description": "Maestro de clientes fiscales, condiciones de pago y crédito.",
+      "position": { "x": 275, "y": 705 }
+    },
+    {
+      "id": "db-erp-items",
+      "label": "erp.order_items",
+      "type": "table",
+      "layer": "bbdd",
+      "parentId": "sys-erp",
+      "description": "Detalle de líneas por pedido, SKU, cantidad y precio unitario.",
+      "position": { "x": 415, "y": 705 }
+    },
+    {
+      "id": "db-crm-accounts",
+      "label": "crm.accounts",
+      "type": "table",
+      "layer": "bbdd",
+      "parentId": "sys-crm",
+      "description": "Cuentas comerciales, ejecutivos asignados y segmento.",
+      "position": { "x": 635, "y": 655 }
+    },
+    {
+      "id": "db-crm-leads",
+      "label": "crm.leads",
+      "type": "table",
+      "layer": "bbdd",
+      "parentId": "sys-crm",
+      "description": "Oportunidades entrantes, atribución y estado del embudo.",
+      "position": { "x": 805, "y": 655 }
+    },
+    {
+      "id": "db-crm-tickets",
+      "label": "crm.tickets",
+      "type": "table",
+      "layer": "bbdd",
+      "parentId": "sys-crm",
+      "description": "Casos de soporte, prioridad, SLA objetivo y resolución.",
+      "position": { "x": 720, "y": 740 }
     },
     {
       "id": "dw-fact-sales",
       "label": "dwh.fact_sales",
       "type": "table",
-      "layer": "db",
+      "layer": "bbdd",
       "parentId": "sys-dwh",
-      "description": "Tabla de hechos de ventas consolidadas por día, producto y cliente.",
-      "position": { "x": 1115, "y": 310 }
+      "description": "Tabla de hechos de ventas consolidadas por día y producto.",
+      "position": { "x": 1125, "y": 650 }
     },
     {
       "id": "dw-dim-customers",
       "label": "dwh.dim_customers",
       "type": "table",
-      "layer": "db",
+      "layer": "bbdd",
       "parentId": "sys-dwh",
-      "description": "Dimensión conformada de clientes (SCD Tipo 2) unificando ERP y CRM.",
-      "position": { "x": 1295, "y": 310 }
+      "description": "Dimensión conformada de clientes (SCD Tipo 2) ERP + CRM.",
+      "position": { "x": 1335, "y": 650 }
     },
     {
       "id": "dw-fact-support",
       "label": "dwh.fact_support_sla",
       "type": "table",
-      "layer": "db",
+      "layer": "bbdd",
       "parentId": "sys-dwh",
       "description": "Tabla de hechos de tickets de soporte y cumplimiento de SLA.",
-      "position": { "x": 1205, "y": 445 }
-    },
-    {
-      "id": "etl-cdc-erp",
-      "label": "Debezium CDC ERP",
-      "type": "etl_job",
-      "layer": "etl",
-      "parentId": null,
-      "description": "Pipeline Kafka + Debezium que captura cambios del WAL de PostgreSQL hacia el DWH.",
-      "position": { "x": 760, "y": 315 }
-    },
-    {
-      "id": "etl-batch-crm",
-      "label": "Airflow DAG CRM Nocturno",
-      "type": "etl_job",
-      "layer": "etl",
-      "parentId": null,
-      "description": "Job batch diario (02:00 UTC) que extrae cuentas y tickets del CRM y actualiza dimensiones.",
-      "position": { "x": 760, "y": 565 }
+      "position": { "x": 1230, "y": 740 }
     }
   ],
   "edges": [
-    {
-      "id": "e-sys-1",
-      "source": "sys-ecom",
-      "target": "sys-erp",
-      "layer": "systems",
-      "label": "API REST Pedidos"
-    },
-    {
-      "id": "e-sys-2",
-      "source": "sys-ecom",
-      "target": "sys-crm",
-      "layer": "systems",
-      "label": "Sync Clientes"
-    },
-    {
-      "id": "e-sys-3",
-      "source": "sys-crm",
-      "target": "sys-erp",
-      "layer": "systems",
-      "label": "Cotizaciones Aprobadas"
-    },
-    {
-      "id": "e-sys-4",
-      "source": "sys-erp",
-      "target": "sub-erp-billing",
-      "layer": "systems",
-      "label": "Eventos Despacho"
-    },
-    {
-      "id": "e-db-1",
-      "source": "db-erp-orders",
-      "target": "db-erp-items",
-      "layer": "db",
-      "label": "FK order_id"
-    },
-    {
-      "id": "e-db-2",
-      "source": "db-erp-orders",
-      "target": "db-erp-invoices",
-      "layer": "db",
-      "label": "1:1 Factura"
-    },
-    {
-      "id": "e-db-3",
-      "source": "db-erp-customers",
-      "target": "db-erp-orders",
-      "layer": "db",
-      "label": "FK customer_id"
-    },
-    {
-      "id": "e-db-4",
-      "source": "db-crm-accounts",
-      "target": "db-crm-tickets",
-      "layer": "db",
-      "label": "FK account_id"
-    },
-    {
-      "id": "e-etl-1",
-      "source": "db-erp-orders",
-      "target": "etl-cdc-erp",
-      "layer": "etl",
-      "label": "WAL Stream"
-    },
-    {
-      "id": "e-etl-2",
-      "source": "db-erp-invoices",
-      "target": "etl-cdc-erp",
-      "layer": "etl",
-      "label": "WAL Stream"
-    },
-    {
-      "id": "e-etl-3",
-      "source": "db-erp-customers",
-      "target": "etl-cdc-erp",
-      "layer": "etl",
-      "label": "Snapshot + CDC"
-    },
-    {
-      "id": "e-etl-4",
-      "source": "etl-cdc-erp",
-      "target": "dw-fact-sales",
-      "layer": "etl",
-      "label": "Upsert Ventas"
-    },
-    {
-      "id": "e-etl-5",
-      "source": "etl-cdc-erp",
-      "target": "dw-dim-customers",
-      "layer": "etl",
-      "label": "SCD Tipo 2"
-    },
-    {
-      "id": "e-etl-6",
-      "source": "db-crm-accounts",
-      "target": "etl-batch-crm",
-      "layer": "etl",
-      "label": "Extract 02:00 UTC"
-    },
-    {
-      "id": "e-etl-7",
-      "source": "db-crm-tickets",
-      "target": "etl-batch-crm",
-      "layer": "etl",
-      "label": "Extract 02:00 UTC"
-    },
-    {
-      "id": "e-etl-8",
-      "source": "etl-batch-crm",
-      "target": "dw-dim-customers",
-      "layer": "etl",
-      "label": "Merge CRM"
-    },
-    {
-      "id": "e-etl-9",
-      "source": "etl-batch-crm",
-      "target": "dw-fact-support",
-      "layer": "etl",
-      "label": "Load SLA"
-    }
+    { "id": "tx-1", "source": "fe-ecom-store", "target": "fe-ecom-checkout", "label": "Flujo Carrito" },
+    { "id": "tx-2", "source": "fe-ecom-checkout", "target": "be-ecom-bff", "label": "POST /checkout" },
+    { "id": "tx-3", "source": "be-ecom-bff", "target": "db-ecom-cart", "label": "Lee/Limpia Carrito" },
+    { "id": "tx-4", "source": "be-ecom-bff", "target": "be-erp-orders", "label": "REST Crear Pedido" },
+    { "id": "tx-5", "source": "be-ecom-bff", "target": "be-crm-api", "label": "Sync Cliente" },
+    { "id": "tx-6", "source": "fe-erp-admin", "target": "be-erp-orders", "label": "Gestión Pedidos" },
+    { "id": "tx-7", "source": "fe-erp-billing", "target": "be-erp-billing", "label": "Emitir Comprobante" },
+    { "id": "tx-8", "source": "be-erp-orders", "target": "be-erp-billing", "label": "Evento Despacho" },
+    { "id": "tx-9", "source": "be-erp-orders", "target": "db-erp-orders", "label": "Write Pedido" },
+    { "id": "tx-10", "source": "be-erp-orders", "target": "db-erp-items", "label": "Write Líneas" },
+    { "id": "tx-11", "source": "be-erp-orders", "target": "db-erp-customers", "label": "Read Cliente" },
+    { "id": "tx-12", "source": "be-erp-billing", "target": "db-erp-invoices", "label": "Write Factura" },
+    { "id": "tx-13", "source": "fe-crm-portal", "target": "be-crm-api", "label": "Gestión CRM" },
+    { "id": "tx-14", "source": "be-crm-api", "target": "be-crm-sync", "label": "Cola Leads" },
+    { "id": "tx-15", "source": "be-crm-api", "target": "db-crm-accounts", "label": "CRUD Cuentas" },
+    { "id": "tx-16", "source": "be-crm-api", "target": "db-crm-tickets", "label": "CRUD Tickets" },
+    { "id": "tx-17", "source": "be-crm-sync", "target": "db-crm-leads", "label": "Upsert Leads" },
+    { "id": "tx-18", "source": "db-erp-orders", "target": "be-etl-cdc", "label": "WAL Stream" },
+    { "id": "tx-19", "source": "db-erp-invoices", "target": "be-etl-cdc", "label": "WAL Stream" },
+    { "id": "tx-20", "source": "db-erp-customers", "target": "be-etl-cdc", "label": "CDC Clientes" },
+    { "id": "tx-21", "source": "be-etl-cdc", "target": "dw-fact-sales", "label": "Upsert Ventas" },
+    { "id": "tx-22", "source": "be-etl-cdc", "target": "dw-dim-customers", "label": "SCD Tipo 2" },
+    { "id": "tx-23", "source": "db-crm-accounts", "target": "be-etl-crm", "label": "Extract 02:00" },
+    { "id": "tx-24", "source": "db-crm-tickets", "target": "be-etl-crm", "label": "Extract 02:00" },
+    { "id": "tx-25", "source": "be-etl-crm", "target": "dw-dim-customers", "label": "Merge CRM" },
+    { "id": "tx-26", "source": "be-etl-crm", "target": "dw-fact-support", "label": "Load SLA" },
+    { "id": "tx-27", "source": "be-bi-query", "target": "dw-fact-sales", "label": "SQL OLAP" },
+    { "id": "tx-28", "source": "be-bi-query", "target": "dw-dim-customers", "label": "SQL Join" },
+    { "id": "tx-29", "source": "be-bi-query", "target": "dw-fact-support", "label": "SQL SLA" },
+    { "id": "tx-30", "source": "fe-bi-dashboards", "target": "be-bi-query", "label": "GraphQL Métricas" }
   ]
 }
