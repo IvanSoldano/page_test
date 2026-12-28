@@ -10,6 +10,7 @@ Pruebas de concepto 100% estáticas (desplegadas en GitHub Pages desde `public/`
 ## Estructura
 
 * [`public/data.json`](./public/data.json): Fuente de datos única compartida entre los PoCs actuales.
+* [`public/poc-konva/`](./public/poc-konva/index.html): PoC con **Konva.js** (Canvas 2D con `Konva.Layer` nativas) ([notas técnicas](./public/poc-konva/NOTES.md)).
 * [`public/poc-svg/`](./public/poc-svg/index.html): PoC con **SVG + `svg-pan-zoom`** ([notas técnicas](./public/poc-svg/NOTES.md)).
 * [`public/poc-leaflet/`](./public/poc-leaflet/index.html): PoC con **Leaflet `CRS.Simple`** ([notas técnicas](./public/poc-leaflet/NOTES.md)).
 * [`public/poc-cytoscape/`](./public/poc-cytoscape/index.html): PoC con **Cytoscape.js** adaptado a territorios fijos ([notas técnicas](./public/poc-cytoscape/NOTES.md)).
