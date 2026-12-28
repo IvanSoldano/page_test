@@ -17,3 +17,8 @@
 * **Navegación y `flyTo`:** `map.flyToBounds` y `map.flyTo` se sienten exactamente como explorar un mapa geográfico real.
 * **Tooltips e Inspector:** Los tooltips nativos de Leaflet (`bindTooltip`) y los saltos entre capas desde el inspector funcionan con cero fricción.
 * **Escalabilidad:** Con decenas de nodos HTML (`divIcon`), Leaflet sigue siendo rápido, pero si el mapa creciera a cientos de nodos simultáneos y cientos de flechas SVG, el DOM podría volverse más pesado que el Canvas de Cytoscape.
+
+## D. Hallazgos en Prueba Real
+
+* **Carga y renderizado:** Se percibe cierta lentitud/pesadez al renderizar las áreas/cuadrículas iniciales.
+* **Comportamiento errático de la rueda del mouse (zoom):** Al girar la rueda repetidamente en la misma dirección, en ocasiones Leaflet interpreta el gesto de forma invertida (aleja cuando antes acercaba), probablemente por el *debounce*/acumulación interna de eventos wheel junto con zoomSnap: 0.25.
