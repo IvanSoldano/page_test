@@ -256,10 +256,7 @@ function bindUI() {
   document.querySelectorAll('.layer-focus-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const layer = btn.dataset.focusLayer;
-      state.focusLayer = layer;
-      if (!state.visibleLayers[layer]) {
-        state.visibleLayers[layer] = true;
-      }
+      state.focusLayer = state.focusLayer === layer ? null : layer;
       applyVisualState();
       syncLayerButtons();
     });
@@ -268,7 +265,11 @@ function bindUI() {
   document.querySelectorAll('.eye-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const layer = btn.dataset.eyeLayer;
-      state.visibleLayers[layer] = !state.visibleLayers[layer];
+      const next = !state.visibleLayers[layer];
+      state.visibleLayers[layer] = next;
+      if (!next && state.focusLayer === layer) {
+        state.focusLayer = null;
+      }
       applyVisualState();
       syncLayerButtons();
     });
@@ -300,16 +301,20 @@ function syncLayerButtons() {
   });
 }
 
+function isLayerEffectivelyVisible(layer) {
+  return Boolean(state.visibleLayers[layer] || state.focusLayer === layer);
+}
+
 function applyVisualState() {
-  const { cy, focusLayer, visibleLayers, showTx, selectedId } = state;
+  const { cy, focusLayer, showTx, selectedId } = state;
 
   cy.batch(() => {
     cy.nodes('[layer!="base"]').forEach((node) => {
       const layer = node.data('layer');
-      const isVisible = Boolean(visibleLayers[layer]);
+      const isVisible = isLayerEffectivelyVisible(layer);
       node.style('display', isVisible ? 'element' : 'none');
 
-      const isFocused = layer === focusLayer || node.id() === selectedId;
+      const isFocused = !focusLayer || layer === focusLayer || node.id() === selectedId;
       node.toggleClass('dimmed', !isFocused);
     });
 
@@ -338,7 +343,6 @@ function selectNode(nodeId, focusCamera = true) {
 
   const layer = node.data('layer');
   if (PRINCIPAL_LAYERS.includes(layer)) {
-    state.visibleLayers[layer] = true;
     state.focusLayer = layer;
     syncLayerButtons();
   }

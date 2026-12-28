@@ -220,10 +220,7 @@ function bindUI() {
   document.querySelectorAll('.layer-focus-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const layer = btn.dataset.focusLayer;
-      state.focusLayer = layer;
-      if (!state.visibleLayers[layer]) {
-        state.visibleLayers[layer] = true;
-      }
+      state.focusLayer = state.focusLayer === layer ? null : layer;
       applyVisualState();
       syncLayerButtons();
     });
@@ -232,7 +229,11 @@ function bindUI() {
   document.querySelectorAll('.eye-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const layer = btn.dataset.eyeLayer;
-      state.visibleLayers[layer] = !state.visibleLayers[layer];
+      const next = !state.visibleLayers[layer];
+      state.visibleLayers[layer] = next;
+      if (!next && state.focusLayer === layer) {
+        state.focusLayer = null;
+      }
       applyVisualState();
       syncLayerButtons();
     });
@@ -264,12 +265,16 @@ function syncLayerButtons() {
   });
 }
 
+function isLayerEffectivelyVisible(layer) {
+  return Boolean(state.visibleLayers[layer] || state.focusLayer === layer);
+}
+
 function applyVisualState() {
-  const { map, focusLayer, visibleLayers, showTx, selectedId } = state;
+  const { map, focusLayer, showTx, selectedId } = state;
 
   PRINCIPAL_LAYERS.forEach((layer) => {
     const group = state.layerGroups[layer];
-    if (visibleLayers[layer]) {
+    if (isLayerEffectivelyVisible(layer)) {
       if (!map.hasLayer(group)) map.addLayer(group);
     } else {
       if (map.hasLayer(group)) map.removeLayer(group);
@@ -281,7 +286,7 @@ function applyVisualState() {
     const el = marker.getElement()?.querySelector('.node-pill');
     if (!el || !node) return;
 
-    const isFocused = node.layer === focusLayer || id === selectedId;
+    const isFocused = !focusLayer || node.layer === focusLayer || id === selectedId;
     el.classList.toggle('dimmed', !isFocused);
     el.classList.toggle('highlighted', id === selectedId);
   });
@@ -289,7 +294,8 @@ function applyVisualState() {
   state.layerGroups.tx.clearLayers();
   if (showTx) {
     state.edgeItems.forEach(({ src, tgt, line, labelMarker }) => {
-      const endpointsVisible = visibleLayers[src.layer] && visibleLayers[tgt.layer];
+      const endpointsVisible =
+        isLayerEffectivelyVisible(src.layer) && isLayerEffectivelyVisible(tgt.layer);
       if (!endpointsVisible) return;
 
       const touchesFocus =
@@ -313,7 +319,6 @@ function selectNode(nodeId, focusCamera = true) {
   if (!node) return;
 
   if (PRINCIPAL_LAYERS.includes(node.layer)) {
-    state.visibleLayers[node.layer] = true;
     state.focusLayer = node.layer;
     syncLayerButtons();
   }
