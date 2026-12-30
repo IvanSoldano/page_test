@@ -264,48 +264,34 @@ function computeLayout(nodes) { return window.CardsRenderer.computeLayout(nodes,
 
 function renderAll() { renderTree(); renderInspector(); renderPreview(); renderValidation(); }
 
+function revealAncestorsInPreview(nodeId) {
+  let cur = getNode(nodeId);
+  while (cur && cur.parentId) {
+    state.flippedCards.delete(cur.parentId);
+    cur = getNode(cur.parentId);
+  }
+}
+
 function renderTree() {
   const container = document.getElementById('tree-container');
-  container.innerHTML = '';
   document.getElementById('node-count').textContent = `${state.nodes.length} nodos · ${state.edges.length} conex.`;
-  const q = state.search;
-  const match = new Set();
-  if (q) {
-    state.nodes.forEach((n) => {
-      if (n.label.toLowerCase().includes(q) || n.id.toLowerCase().includes(q) || n.type.toLowerCase().includes(q) || n.layer.toLowerCase().includes(q)) {
-        match.add(n.id);
-        let p = n.parentId;
-        while (p) { match.add(p); p = getNode(p)?.parentId || null; }
-      }
-    });
-  }
-  function branch(pid, depth) {
-    getChildren(pid).forEach((node) => {
-      if (q && !match.has(node.id)) return;
-      const hasKids = getChildren(node.id).length > 0;
-      const col = !q && state.collapsed.has(node.id);
-      const row = document.createElement('div');
-      row.className = 'tree-row' + (state.selectedId === node.id ? ' selected' : '');
-      row.style.paddingLeft = `${8 + depth * 15}px`;
-      const tg = document.createElement('span');
-      tg.className = 'tree-toggle';
-      tg.textContent = hasKids ? (col ? '▸' : '▾') : '';
-      tg.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (!hasKids) return;
-        col ? state.collapsed.delete(node.id) : state.collapsed.add(node.id);
-        renderTree();
-      });
-      const dot = document.createElement('span'); dot.className = `dot dot-${node.layer}`;
-      const lbl = document.createElement('span'); lbl.className = 'tree-label'; lbl.textContent = node.label;
-      const typ = document.createElement('span'); typ.className = 'tree-type'; typ.textContent = node.type;
-      row.append(tg, dot, lbl, typ);
-      row.addEventListener('click', () => { state.selectedId = node.id; renderTree(); renderInspector(); renderPreview(); });
-      container.appendChild(row);
-      if (hasKids && !col) branch(node.id, depth + 1);
-    });
-  }
-  branch(null, 0);
+  window.SceneTree.renderSceneTree(container, state.nodes, {
+    selectedId: state.selectedId,
+    collapsed: state.collapsed,
+    search: state.search,
+    onSelect: (id) => {
+      state.selectedId = id;
+      revealAncestorsInPreview(id);
+      renderTree();
+      renderInspector();
+      renderPreview();
+    },
+    onToggleCollapse: (id) => {
+      if (state.collapsed.has(id)) state.collapsed.delete(id);
+      else state.collapsed.add(id);
+      renderTree();
+    },
+  });
 }
 
 function renderInspector() {

@@ -141,7 +141,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  overflow-y: auto;
+  overflow: visible;
   cursor: pointer;
 }
 
@@ -239,4 +239,51 @@
   border-color: #fde047;
   box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.5);
   opacity: 1;
+}
+/* Shared SceneTree styles (usado por poc-cards y poc-editor) */
+.st-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  border: 1px solid transparent;
+  user-select: none;
+  color: #f1f5f9;
+}
+.st-row:hover { background: rgba(56, 189, 248, 0.08); }
+.st-row.selected {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.45);
+}
+.st-toggle {
+  width: 14px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 10px;
+  flex-shrink: 0;
+}
+.st-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.st-dot-base { background: #60a5fa; }
+.st-dot-frontend { background: #38bdf8; }
+.st-dot-backend { background: #c084fc; }
+.st-dot-bbdd { background: #34d399; }
+.st-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-type {
+  font-size: 10px;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+.st-empty {
+  color: #94a3b8;
+  font-size: 12px;
+  padding: 16px 8px;
+  text-align: center;
 }

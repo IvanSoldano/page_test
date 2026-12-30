@@ -7,6 +7,22 @@
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const LAYERS = ['frontend', 'backend', 'bbdd'];
 
+  // Estima la altura mínima necesaria para que la Carátula (owner + contact + description + pills)
+  // entre completa sin barra de scroll.
+  function estimateFrontHeight(node, cardWidth) {
+    if (!node || node.type === 'macro-system') return 0;
+    const innerW = Math.max(160, cardWidth - 28);
+    const charsPerLine = Math.max(20, Math.floor(innerW / 6.3));
+    const descText = node.description || 'Sin descripción.';
+    const descLines = Math.max(1, Math.ceil(descText.length / charsPerLine));
+    const headerH = 36;
+    const ownerH = node.contact ? 56 : 42;
+    const descH = descLines * 17.5;
+    const pillsH = 26;
+    const paddingAndGaps = 42;
+    return Math.ceil(headerH + ownerH + descH + pillsH + paddingAndGaps);
+  }
+
   function computeLayout(nodes, opts = {}) {
     const useExistingBounds = Boolean(opts.useExistingBounds);
     const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -21,9 +37,11 @@
         let maxY = 0;
         nodes.forEach((n) => {
           if (n.layer === 'base' && n.bounds) {
-            bounds.set(n.id, { ...n.bounds });
-            maxX = Math.max(maxX, n.bounds.x + n.bounds.w);
-            maxY = Math.max(maxY, n.bounds.y + n.bounds.h);
+            const minFrontH = estimateFrontHeight(n, n.bounds.w);
+            const b = { ...n.bounds, h: Math.max(n.bounds.h, minFrontH) };
+            bounds.set(n.id, b);
+            maxX = Math.max(maxX, b.x + b.w);
+            maxY = Math.max(maxY, b.y + b.h);
           } else if (n.position) {
             positions.set(n.id, { ...n.position });
             maxX = Math.max(maxX, n.position.x + 70);
@@ -76,7 +94,10 @@
 
       const minW = node.type === 'macro-system' ? 280 : 260;
       const minH = node.type === 'subsystem' ? 110 : 150;
-      const sz = { w: Math.max(minW, cw + PX * 2), h: Math.max(minH, ch + PT + PB) };
+      const w = Math.max(minW, cw + PX * 2);
+      const interiorH = Math.max(minH, ch + PT + PB);
+      const frontH = estimateFrontHeight(node, w);
+      const sz = { w, h: Math.max(interiorH, frontH) };
       sizes.set(node.id, sz);
       return sz;
     }
@@ -170,6 +191,7 @@
       visibleLayers = { frontend: true, backend: true, bbdd: true },
       showTx = true,
       onSelectNode = () => {},
+      onDoubleClickNode = null,
       onToggleCard = () => {},
       onHoverNode = null,
     } = opts;
@@ -230,6 +252,9 @@
           e.stopPropagation();
           onSelectNode(n.id);
         });
+        if (onDoubleClickNode) {
+          hdr.addEventListener('dblclick', (e) => { e.stopPropagation(); onDoubleClickNode(n.id); });
+        }
 
         div.appendChild(hdr);
         worldEl.appendChild(div);
@@ -274,6 +299,7 @@
           e.stopPropagation();
           onSelectNode(n.id);
         });
+        if (onDoubleClickNode) { hdr.addEventListener('dblclick', (e) => { e.stopPropagation(); onDoubleClickNode(n.id); }); }
         hdr.append(title, flipBtn);
         card.appendChild(hdr);
 
@@ -304,6 +330,7 @@
             e.stopPropagation();
             onSelectNode(n.id);
           });
+          if (onDoubleClickNode) { body.addEventListener('dblclick', (e) => { e.stopPropagation(); onDoubleClickNode(n.id); }); }
           card.appendChild(body);
         }
 
@@ -330,6 +357,7 @@
           e.stopPropagation();
           onSelectNode(n.id);
         });
+        if (onDoubleClickNode) { el.addEventListener('dblclick', (e) => { e.stopPropagation(); onDoubleClickNode(n.id); }); }
         if (onHoverNode) {
           el.addEventListener('mousemove', (e) => onHoverNode(n, e));
           el.addEventListener('mouseleave', () => onHoverNode(null, null));

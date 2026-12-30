@@ -17,6 +17,7 @@ const state = {
   showTx: true,
   selectedId: null,
   search: '',
+  collapsed: new Set(),
 };
 
 async function init() {
@@ -44,6 +45,7 @@ function initPanzoom() {
   state.panzoom = Panzoom(world, {
     maxScale: 3,
     minScale: 0.35,
+    canvas: true,
     excludeClass: 'cm-flip-btn',
   });
 
@@ -142,6 +144,7 @@ function renderMap() {
     visibleLayers: state.visibleLayers,
     showTx: state.showTx,
     onSelectNode: (id) => selectNode(id, false),
+    onDoubleClickNode: (id) => selectNode(id, true),
     onToggleCard: (id) => {
       if (state.flippedCards.has(id)) state.flippedCards.delete(id);
       else state.flippedCards.add(id);
@@ -173,8 +176,8 @@ function selectNode(nodeId, focusCamera = true) {
   const node = state.nodesById.get(nodeId);
   if (!node) return;
 
+  revealAncestorsIfCovered(nodeId);
   if (PRINCIPAL_LAYERS.includes(node.layer)) {
-    revealAncestorsIfCovered(nodeId);
     state.focusLayer = node.layer;
     syncLayerButtons();
   }
@@ -223,26 +226,16 @@ function resetView() {
 
 function renderSidebar() {
   const container = document.getElementById('entity-list');
-  container.innerHTML = '';
-  const q = state.search;
-  ['base', 'bbdd', 'backend', 'frontend'].forEach((layer) => {
-    const items = state.raw.nodes.filter((n) => {
-      if (n.layer !== layer) return false;
-      if (!q) return true;
-      return n.label.toLowerCase().includes(q) || n.type.toLowerCase().includes(q) || (n.description || '').toLowerCase().includes(q);
-    });
-    if (!items.length) return;
-    const title = document.createElement('div');
-    title.className = 'group-title';
-    title.textContent = LAYER_LABELS[layer];
-    container.appendChild(title);
-    items.forEach((item) => {
-      const row = document.createElement('div');
-      row.className = 'entity-item' + (state.selectedId === item.id ? ' active' : '');
-      row.innerHTML = `<span>${escapeHtml(item.label)}</span><span class="meta">${escapeHtml(item.type)}</span>`;
-      row.addEventListener('click', () => selectNode(item.id, true));
-      container.appendChild(row);
-    });
+  window.SceneTree.renderSceneTree(container, state.raw.nodes, {
+    selectedId: state.selectedId,
+    collapsed: state.collapsed,
+    search: state.search,
+    onSelect: (id) => selectNode(id, true),
+    onToggleCollapse: (id) => {
+      if (state.collapsed.has(id)) state.collapsed.delete(id);
+      else state.collapsed.add(id);
+      renderSidebar();
+    },
   });
 }
 
