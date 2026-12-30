@@ -247,9 +247,14 @@ function getDescendantIds(id) {
 
 function generateUniqueId(prefix) {
   const existing = new Set(state.nodes.map((n) => n.id));
-  let i = 1;
-  while (existing.has(`${prefix}-${i}`)) i++;
-  return `${prefix}-${i}`;
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  let id;
+  do {
+    let tok = '';
+    for (let i = 0; i < 6; i++) tok += chars[Math.floor(Math.random() * chars.length)];
+    id = `${prefix ? prefix.split('-')[0] : 'n'}-${tok}`;
+  } while (existing.has(id));
+  return id;
 }
 
 function computeLayout(nodes) {
@@ -390,7 +395,7 @@ function renderInspector() {
 
   body.innerHTML = `
     <div class="field"><label for="f-label">Nombre visible</label><input id="f-label" type="text" value="${escapeHtml(node.label)}" /></div>
-    <div class="field"><label for="f-id">ID único (actualiza referencias)</label><input id="f-id" type="text" value="${escapeHtml(node.id)}" /></div>
+    <details style="margin-bottom:10px;font-size:11px;color:var(--muted);"><summary style="cursor:pointer;">Avanzado (ID interno: ${escapeHtml(node.id)})</summary><div class="field" style="margin-top:6px;"><label for="f-id">ID inmutable (al cambiarlo actualiza referencias)</label><input id="f-id" type="text" value="${escapeHtml(node.id)}" /></div></details>
     <div class="field-row">
       <div class="field"><label for="f-layer">Capa</label><select id="f-layer">${layerOpts}</select></div>
       <div class="field"><label for="f-type">Tipo</label><select id="f-type">${typeOpts}</select></div>
