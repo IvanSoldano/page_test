@@ -10,12 +10,12 @@
       "bounds": { "x": 20, "y": 20, "w": 920, "h": 800 }
     },
     {
-      "id": "sys-ecom",
-      "label": "E-Commerce Storefront",
+      "id": "sys-gdea",
+      "label": "Gestor de Encuentros Ambulatorio",
       "type": "system",
       "layer": "base",
       "parentId": "macro-transaccional",
-      "description": "Tienda web B2C, catálogo público, carrito y checkout.",
+      "description": "Gestiona la oferta de turnos y agendas de profesionales. Responsable: LP",
       "bounds": { "x": 45, "y": 75, "w": 380, "h": 250 }
     },
     {
@@ -78,7 +78,7 @@
       "label": "Storefront Web",
       "type": "app",
       "layer": "frontend",
-      "parentId": "sys-ecom",
+      "parentId": "sys-gdea",
       "description": "Aplicación Next.js pública con catálogo y buscador de productos.",
       "position": { "x": 145, "y": 155 }
     },
@@ -87,7 +87,7 @@
       "label": "Checkout SPA",
       "type": "app",
       "layer": "frontend",
-      "parentId": "sys-ecom",
+      "parentId": "sys-gdea",
       "description": "Flujo de pago, cupones y confirmación de compra.",
       "position": { "x": 315, "y": 155 }
     },
@@ -142,7 +142,7 @@
       "label": "E-Com BFF / API",
       "type": "service",
       "layer": "backend",
-      "parentId": "sys-ecom",
+      "parentId": "sys-gdea",
       "description": "Backend-for-Frontend en Node.js que coordina carrito, pagos y ERP.",
       "position": { "x": 230, "y": 225 }
     },
@@ -215,7 +215,7 @@
       "label": "redis.cart_sessions",
       "type": "table",
       "layer": "bbdd",
-      "parentId": "sys-ecom",
+      "parentId": "sys-gdea",
       "description": "Almacén en memoria de carritos activos y sesiones de checkout.",
       "position": { "x": 230, "y": 290 }
     },
