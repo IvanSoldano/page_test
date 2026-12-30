@@ -23,6 +23,7 @@ const state = {
     bbdd: true,
   },
   showTx: true,
+  showOwners: false,
   selectedId: null,
   search: '',
 };
@@ -43,6 +44,7 @@ async function init() {
   buildBaseTerritories();
   buildComponentLayers();
   buildTransactionsOverlay();
+  buildOwnersOverlay();
   initPanZoom();
   bindUI();
   initMinimap();
@@ -232,6 +234,28 @@ function initPanZoom() {
   });
 }
 
+function buildOwnersOverlay() {
+  const group = document.getElementById('layer-owners');
+  state.raw.nodes
+    .filter((n) => n.layer === 'base' && n.bounds && (n.owner || n.description))
+    .forEach((n) => {
+      const b = n.bounds;
+      const g = el('g', { class: 'owner-overlay' }, group);
+      const ownerLine = [n.owner, n.contact].filter(Boolean).join(' · ') || 'Sin responsable';
+      const shortDesc = n.description
+        ? (n.description.length > 52 ? n.description.slice(0, 51) + '…' : n.description)
+        : '';
+      const w = Math.min(b.w - 20, Math.max(150, Math.max(ownerLine.length, shortDesc.length) * 5.1 + 16));
+      const x = b.x + b.w - w - 10;
+      const y = b.y + 6;
+      el('rect', { x, y, width: w, height: shortDesc ? 30 : 18 }, g);
+      el('text', { class: 'owner-name', x: x + 8, y: y + 12 }, g).textContent = ownerLine;
+      if (shortDesc) {
+        el('text', { class: 'owner-desc', x: x + 8, y: y + 24 }, g).textContent = shortDesc;
+      }
+    });
+}
+
 function bindUI() {
   document.querySelectorAll('.layer-focus-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -257,6 +281,10 @@ function bindUI() {
 
   document.getElementById('tx-checkbox').addEventListener('change', (e) => {
     state.showTx = e.target.checked;
+    applyVisualState();
+  });
+  document.getElementById('owners-checkbox')?.addEventListener('change', (e) => {
+    state.showOwners = e.target.checked;
     applyVisualState();
   });
 
@@ -305,6 +333,8 @@ function applyVisualState() {
 
   const txGroup = document.getElementById('layer-tx');
   txGroup.style.display = showTx ? '' : 'none';
+  const ownersGroup = document.getElementById('layer-owners');
+  if (ownersGroup) ownersGroup.style.display = state.showOwners ? '' : 'none';
   if (showTx) {
     state.edgeEls.forEach(({ src, tgt, el: edgeEl }) => {
       const endpointsVisible =

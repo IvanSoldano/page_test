@@ -11,6 +11,7 @@ const state = {
   search: '',
   pvFocus: 'all',
   pvShowTx: true,
+  pvShowOwners: true,
 };
 
 async function init() {
@@ -130,6 +131,8 @@ function buildExportObject() {
   return {
     nodes: state.nodes.map((n) => {
       const out = { id: n.id, label: n.label, type: n.type, layer: n.layer, parentId: n.parentId, description: n.description };
+      if (n.owner) out.owner = n.owner;
+      if (n.contact) out.contact = n.contact;
       if (layout) {
         if (n.layer === 'base' && layout.bounds.has(n.id)) out.bounds = layout.bounds.get(n.id);
         else if (layout.positions.has(n.id)) out.position = layout.positions.get(n.id);
@@ -401,6 +404,7 @@ function renderInspector() {
       <div class="field"><label for="f-type">Tipo</label><select id="f-type">${typeOpts}</select></div>
     </div>
     <div class="field"><label for="f-parent">Nodo padre (SceneTree)</label><select id="f-parent">${parentOpts}</select></div>
+    <div class="field-row"><div class="field"><label for="f-owner">Responsable (owner)</label><input id="f-owner" type="text" value="${escapeHtml(node.owner || '')}" placeholder="Ej. Equipo ERP · @ana" /></div><div class="field"><label for="f-contact">Canal / contacto</label><input id="f-contact" type="text" value="${escapeHtml(node.contact || '')}" placeholder="Ej. #erp-soporte" /></div></div>
     <div class="field"><label for="f-desc">Descripción</label><textarea id="f-desc">${escapeHtml(node.description || '')}</textarea></div>
     <div class="section-divider">Conexiones (${relEdges.length})</div>
     <div id="edge-list"></div>
@@ -424,7 +428,9 @@ function renderInspector() {
   document.getElementById('f-layer').addEventListener('change', (e) => { node.layer = e.target.value; saveDraft(); renderAll(); });
   document.getElementById('f-type').addEventListener('change', (e) => { node.type = e.target.value; saveDraft(); renderAll(); });
   document.getElementById('f-parent').addEventListener('change', (e) => { node.parentId = e.target.value || null; if (node.parentId) state.collapsed.delete(node.parentId); saveDraft(); renderAll(); });
-  document.getElementById('f-desc').addEventListener('input', (e) => { node.description = e.target.value; saveDraft(); });
+  document.getElementById('f-desc').addEventListener('input', (e) => { node.description = e.target.value; saveDraft(); renderPreview(); });
+  document.getElementById('f-owner').addEventListener('input', (e) => { node.owner = e.target.value; saveDraft(); renderPreview(); });
+  document.getElementById('f-contact').addEventListener('input', (e) => { node.contact = e.target.value; saveDraft(); renderPreview(); });
 
   const edgeList = document.getElementById('edge-list');
   if (!relEdges.length) edgeList.innerHTML = '<div style="font-size:11px;color:var(--muted);margin-bottom:6px;">Sin conexiones directas.</div>';
@@ -461,6 +467,7 @@ function bindPreviewControls() {
     });
   });
   document.getElementById('pv-tx').addEventListener('change', (e) => { state.pvShowTx = e.target.checked; renderPreview(); });
+  document.getElementById('pv-owners').addEventListener('change', (e) => { state.pvShowOwners = e.target.checked; renderPreview(); });
 }
 
 function svgEl(tag, attrs = {}, parent = null) {
@@ -483,6 +490,16 @@ function renderPreview() {
     const g = svgEl('g', { class: `pv-territory ${n.type === 'macro-system' ? 'macro' : n.type}` + (state.selectedId === n.id ? ' selected' : '') }, gBase);
     svgEl('rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 10 }, g);
     svgEl('text', { x: b.x + 12, y: b.y + 20 }, g).textContent = n.label;
+    if (state.pvShowOwners && (n.owner || n.description)) {
+      const tag = svgEl('g', { class: 'pv-owner-tag' }, g);
+      const ownerLine = [n.owner, n.contact].filter(Boolean).join(' · ') || 'Sin responsable';
+      const shortDesc = n.description ? (n.description.length > 44 ? n.description.slice(0, 43) + '…' : n.description) : '';
+      const tw = Math.min(b.w - 20, Math.max(120, Math.max(ownerLine.length, shortDesc.length) * 4.6 + 14));
+      const tx = b.x + b.w - tw - 8;
+      svgEl('rect', { x: tx, y: b.y + 5, width: tw, height: shortDesc ? 24 : 14 }, tag);
+      svgEl('text', { class: 'owner-name', x: tx + 6, y: b.y + 15 }, tag).textContent = ownerLine;
+      if (shortDesc) svgEl('text', { class: 'owner-desc', x: tx + 6, y: b.y + 25 }, tag).textContent = shortDesc;
+    }
     g.addEventListener('click', () => { state.selectedId = n.id; renderTree(); renderInspector(); renderPreview(); });
   });
 

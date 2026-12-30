@@ -23,6 +23,7 @@ const state = {
     bbdd: true,
   },
   showTx: true,
+  showOwners: false,
   selectedId: null,
   search: '',
 };
@@ -37,6 +38,7 @@ async function init() {
   buildBaseTerritories();
   buildTransactionsOverlay();
   buildComponentLayers();
+  buildOwnersOverlay();
   bindUI();
   initMinimap();
   applyVisualState();
@@ -54,7 +56,7 @@ function initStage() {
   });
 
   // 5 capas nativas de Konva (orden de abajo hacia arriba)
-  ['base', 'tx', 'frontend', 'backend', 'bbdd'].forEach((name) => {
+  ['base', 'tx', 'frontend', 'backend', 'bbdd', 'owners'].forEach((name) => {
     const layer = new Konva.Layer();
     stage.add(layer);
     state.layers[name] = layer;
@@ -311,6 +313,57 @@ function buildTransactionsOverlay() {
   layer.batchDraw();
 }
 
+function buildOwnersOverlay() {
+  const layer = state.layers.owners;
+  state.raw.nodes
+    .filter((n) => n.layer === 'base' && n.bounds && (n.owner || n.description))
+    .forEach((n) => {
+      const b = n.bounds;
+      const ownerLine = [n.owner, n.contact].filter(Boolean).join(' · ') || 'Sin responsable';
+      const shortDesc = n.description
+        ? (n.description.length > 52 ? n.description.slice(0, 51) + '…' : n.description)
+        : '';
+      const w = Math.min(b.w - 20, Math.max(150, Math.max(ownerLine.length, shortDesc.length) * 5.1 + 16));
+      const h = shortDesc ? 30 : 18;
+      const g = new Konva.Group({ x: b.x + b.w - w - 10, y: b.y + 6, listening: false });
+      g.add(new Konva.Rect({
+        width: w,
+        height: h,
+        cornerRadius: 5,
+        fill: 'rgba(15, 23, 42, 0.9)',
+        stroke: 'rgba(56, 189, 248, 0.4)',
+        strokeWidth: 1,
+      }));
+      g.add(new Konva.Text({
+        x: 7,
+        y: 4,
+        text: ownerLine,
+        fontSize: 9.5,
+        fontStyle: 'bold',
+        fontFamily: 'system-ui, sans-serif',
+        fill: '#7dd3fc',
+        width: w - 14,
+        ellipsis: true,
+        wrap: 'none',
+      }));
+      if (shortDesc) {
+        g.add(new Konva.Text({
+          x: 7,
+          y: 16,
+          text: shortDesc,
+          fontSize: 8.5,
+          fontFamily: 'system-ui, sans-serif',
+          fill: '#cbd5e1',
+          width: w - 14,
+          ellipsis: true,
+          wrap: 'none',
+        }));
+      }
+      layer.add(g);
+    });
+  layer.batchDraw();
+}
+
 function bindUI() {
   document.querySelectorAll('.layer-focus-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -336,6 +389,10 @@ function bindUI() {
 
   document.getElementById('tx-checkbox').addEventListener('change', (e) => {
     state.showTx = e.target.checked;
+    applyVisualState();
+  });
+  document.getElementById('owners-checkbox')?.addEventListener('change', (e) => {
+    state.showOwners = e.target.checked;
     applyVisualState();
   });
 
@@ -408,6 +465,10 @@ function applyVisualState() {
     });
   }
   txLayer.batchDraw();
+  if (state.layers.owners) {
+    state.layers.owners.visible(state.showOwners);
+    state.layers.owners.batchDraw();
+  }
 }
 
 function animateCameraToWorldRect(x, y, w, h, padding = 40, animate = true) {

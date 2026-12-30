@@ -7,6 +7,8 @@
       "layer": "base",
       "parentId": null,
       "description": "Macro-sistema operativo de cara al cliente, ventas, facturación y operación diaria.",
+      "owner": "Dirección de Operaciones",
+      "contact": "#ops-transaccional",
       "bounds": { "x": 20, "y": 20, "w": 920, "h": 800 }
     },
     {
@@ -16,6 +18,8 @@
       "layer": "base",
       "parentId": "macro-transaccional",
       "description": "Gestiona la oferta de turnos y agendas de profesionales. Responsable: LP",
+      "owner": "Equipo Digital B2C · @lucia",
+      "contact": "#gdea-soporte",
       "bounds": { "x": 45, "y": 75, "w": 380, "h": 250 }
     },
     {
@@ -25,6 +29,8 @@
       "layer": "base",
       "parentId": "macro-transaccional",
       "description": "Sistema central de gestión empresarial, pedidos, inventario y facturación.",
+      "owner": "Equipo Core ERP · @martin",
+      "contact": "#erp-core",
       "bounds": { "x": 45, "y": 350, "w": 460, "h": 445 }
     },
     {
@@ -34,6 +40,8 @@
       "layer": "base",
       "parentId": "sys-erp",
       "description": "Subsistema encargado de emisión de comprobantes fiscales e impuestos.",
+      "owner": "Equipo Fiscal · @sofia",
+      "contact": "#facturacion",
       "bounds": { "x": 65, "y": 405, "w": 420, "h": 140 }
     },
     {
@@ -43,6 +51,8 @@
       "layer": "base",
       "parentId": "macro-transaccional",
       "description": "Plataforma comercial, seguimiento de leads, cuentas y soporte postventa.",
+      "owner": "Equipo Comercial · @diego",
+      "contact": "#crm-ventas",
       "bounds": { "x": 535, "y": 350, "w": 380, "h": 445 }
     },
     {
@@ -52,6 +62,8 @@
       "layer": "base",
       "parentId": null,
       "description": "Macro-sistema analítico encargado de ingesta, consolidación histórica y tableros BI.",
+      "owner": "Dirección de Datos & BI",
+      "contact": "#data-platform",
       "bounds": { "x": 980, "y": 20, "w": 500, "h": 800 }
     },
     {
@@ -61,6 +73,8 @@
       "layer": "base",
       "parentId": "macro-estadistico",
       "description": "Orquestación de pipelines CDC en tiempo real y cargas batch nocturnas.",
+      "owner": "Data Engineering · @carlos",
+      "contact": "#etl-alertas",
       "bounds": { "x": 1005, "y": 85, "w": 450, "h": 255 }
     },
     {
@@ -70,6 +84,8 @@
       "layer": "base",
       "parentId": "macro-estadistico",
       "description": "Repositorio analítico central y capa de visualización ejecutiva.",
+      "owner": "Analytics & BI · @valeria",
+      "contact": "#bi-reportes",
       "bounds": { "x": 1005, "y": 375, "w": 450, "h": 420 }
     },
 

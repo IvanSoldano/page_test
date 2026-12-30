@@ -253,6 +253,11 @@
 
       .zoomed-out .svg-edge text,
       .zoomed-out .svg-edge rect.lbl-bg,
+      .owner-overlay { pointer-events: none; }
+      .owner-overlay rect { fill: rgba(15, 23, 42, 0.9); stroke: rgba(56, 189, 248, 0.4); stroke-width: 1; rx: 5; }
+      .owner-overlay text.owner-name { fill: #7dd3fc; font-size: 9.5px; font-weight: 700; }
+      .owner-overlay text.owner-desc { fill: #cbd5e1; font-size: 8.5px; }
+      .zoomed-out .owner-overlay { opacity: 0; }
       .zoomed-out .svg-node text {
         opacity: 0;
       }
@@ -398,6 +403,7 @@
             </span>
             <input id="tx-checkbox" type="checkbox" checked />
           </label>
+          <label class="tx-toggle"><span class="tx-toggle-left"><span class="dot" style="background:#7dd3fc;"></span>Responsables / Info</span><input id="owners-checkbox" type="checkbox" /></label>
 
           <div class="search-row">
             <input id="search-input" type="search" placeholder="Buscar sistema, app, servicio, tabla..." />
@@ -425,6 +431,7 @@
             <g id="layer-frontend"></g>
             <g id="layer-backend"></g>
             <g id="layer-bbdd"></g>
+            <g id="layer-owners"></g>
           </g>
         </svg>
 
