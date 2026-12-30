@@ -11,7 +11,7 @@ const state = {
   search: '',
   pvFocus: 'all',
   pvShowTx: true,
-  pvShowOwners: true,
+  flippedCards: new Set(),
 };
 
 async function init() {
@@ -260,81 +260,7 @@ function generateUniqueId(prefix) {
   return id;
 }
 
-function computeLayout(nodes) {
-  const LW = 114, LH = 26, GX = 12, GY = 10, COLS = 3;
-  const PX = 18, PT = 32, PB = 16, SG = 14, RGX = 28, M = 20;
-  const byParent = new Map();
-  nodes.forEach((n) => {
-    const k = n.parentId || '__ROOT__';
-    if (!byParent.has(k)) byParent.set(k, []);
-    byParent.get(k).push(n);
-  });
-  const bounds = new Map(), positions = new Map(), sizes = new Map();
-
-  function measure(node) {
-    if (node.layer !== 'base') { const s = { w: LW, h: LH }; sizes.set(node.id, s); return s; }
-    const kids = byParent.get(node.id) || [];
-    const baseKids = kids.filter((c) => c.layer === 'base');
-    const leafKids = kids.filter((c) => c.layer !== 'base');
-    let cw = baseKids.length || leafKids.length ? 0 : 220;
-    let ch = baseKids.length || leafKids.length ? 0 : 44;
-    baseKids.forEach((k, i) => {
-      const s = measure(k);
-      cw = Math.max(cw, s.w);
-      ch += s.h + (i > 0 ? SG : 0);
-    });
-    const bands = ['frontend', 'backend', 'bbdd'].map((l) => leafKids.filter((k) => k.layer === l)).filter((a) => a.length);
-    bands.forEach((b, i) => {
-      if (i > 0 || baseKids.length) ch += SG;
-      const cols = Math.min(COLS, b.length);
-      const rows = Math.ceil(b.length / COLS);
-      cw = Math.max(cw, cols * LW + (cols - 1) * GX);
-      ch += rows * LH + (rows - 1) * GY;
-    });
-    const s = { w: Math.max(240, cw + PX * 2), h: Math.max(88, ch + PT + PB) };
-    sizes.set(node.id, s);
-    return s;
-  }
-
-  function place(node, x, y) {
-    const s = sizes.get(node.id);
-    if (node.layer !== 'base') { positions.set(node.id, { x: x + LW / 2, y: y + LH / 2 }); return; }
-    bounds.set(node.id, { x, y, w: s.w, h: s.h });
-    const kids = byParent.get(node.id) || [];
-    const baseKids = kids.filter((c) => c.layer === 'base');
-    const leafKids = kids.filter((c) => c.layer !== 'base');
-    let cy = y + PT;
-    const iw = s.w - PX * 2;
-    baseKids.forEach((k, i) => {
-      if (i > 0) cy += SG;
-      place(k, x + PX, cy);
-      cy += sizes.get(k.id).h;
-    });
-    const bands = ['frontend', 'backend', 'bbdd'].map((l) => leafKids.filter((k) => k.layer === l)).filter((a) => a.length);
-    bands.forEach((b, i) => {
-      if (i > 0 || baseKids.length) cy += SG;
-      const rows = Math.ceil(b.length / COLS);
-      for (let r = 0; r < rows; r++) {
-        const items = b.slice(r * COLS, (r + 1) * COLS);
-        const rw = items.length * LW + (items.length - 1) * GX;
-        let cx = x + PX + (iw - rw) / 2;
-        items.forEach((it) => { positions.set(it.id, { x: cx + LW / 2, y: cy + LH / 2 }); cx += LW + GX; });
-        cy += LH + (r < rows - 1 ? GY : 0);
-      }
-    });
-  }
-
-  const roots = byParent.get('__ROOT__') || [];
-  roots.forEach(measure);
-  let cx = M, th = 0;
-  roots.forEach((r, i) => {
-    if (i > 0) cx += RGX;
-    place(r, cx, M);
-    cx += sizes.get(r.id).w;
-    th = Math.max(th, M + sizes.get(r.id).h + M);
-  });
-  return { bounds, positions, width: Math.max(600, cx + M), height: Math.max(360, th) };
-}
+function computeLayout(nodes) { return window.CardsRenderer.computeLayout(nodes, { useExistingBounds: false }); }
 
 function renderAll() { renderTree(); renderInspector(); renderPreview(); renderValidation(); }
 
@@ -459,15 +385,26 @@ function renderInspector() {
 }
 
 function bindPreviewControls() {
-  document.querySelectorAll('.focus-chip').forEach((btn) => {
+  document.querySelectorAll('.focus-chip[data-pv-focus]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.pvFocus = btn.dataset.pvFocus;
-      document.querySelectorAll('.focus-chip').forEach((b) => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.focus-chip[data-pv-focus]').forEach((b) => b.classList.toggle('active', b === btn));
       renderPreview();
     });
   });
-  document.getElementById('pv-tx').addEventListener('change', (e) => { state.pvShowTx = e.target.checked; renderPreview(); });
-  document.getElementById('pv-owners').addEventListener('change', (e) => { state.pvShowOwners = e.target.checked; renderPreview(); });
+  document.getElementById('pv-tx')?.addEventListener('change', (e) => { state.pvShowTx = e.target.checked; renderPreview(); });
+  document.getElementById('pv-all-front')?.addEventListener('click', () => {
+    state.nodes.filter((n) => n.layer === 'base' && n.type !== 'macro-system').forEach((n) => state.flippedCards.add(n.id));
+    document.getElementById('pv-all-front')?.classList.add('active');
+    document.getElementById('pv-all-back')?.classList.remove('active');
+    renderPreview();
+  });
+  document.getElementById('pv-all-back')?.addEventListener('click', () => {
+    state.flippedCards.clear();
+    document.getElementById('pv-all-back')?.classList.add('active');
+    document.getElementById('pv-all-front')?.classList.remove('active');
+    renderPreview();
+  });
 }
 
 function svgEl(tag, attrs = {}, parent = null) {
@@ -478,53 +415,26 @@ function svgEl(tag, attrs = {}, parent = null) {
 }
 
 function renderPreview() {
-  const svg = document.getElementById('preview-svg');
-  const root = document.getElementById('pv-root');
-  root.innerHTML = '';
-  const layout = computeLayout(state.nodes);
-  svg.setAttribute('viewBox', `0 0 ${layout.width} ${layout.height}`);
-  const gBase = svgEl('g', {}, root), gTx = svgEl('g', {}, root), gNodes = svgEl('g', {}, root);
-
-  state.nodes.filter((n) => n.layer === 'base' && layout.bounds.has(n.id)).forEach((n) => {
-    const b = layout.bounds.get(n.id);
-    const g = svgEl('g', { class: `pv-territory ${n.type === 'macro-system' ? 'macro' : n.type}` + (state.selectedId === n.id ? ' selected' : '') }, gBase);
-    svgEl('rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 10 }, g);
-    svgEl('text', { x: b.x + 12, y: b.y + 20 }, g).textContent = n.label;
-    if (state.pvShowOwners && (n.owner || n.description)) {
-      const tag = svgEl('g', { class: 'pv-owner-tag' }, g);
-      const ownerLine = [n.owner, n.contact].filter(Boolean).join(' · ') || 'Sin responsable';
-      const shortDesc = n.description ? (n.description.length > 44 ? n.description.slice(0, 43) + '…' : n.description) : '';
-      const tw = Math.min(b.w - 20, Math.max(120, Math.max(ownerLine.length, shortDesc.length) * 4.6 + 14));
-      const tx = b.x + b.w - tw - 8;
-      svgEl('rect', { x: tx, y: b.y + 5, width: tw, height: shortDesc ? 24 : 14 }, tag);
-      svgEl('text', { class: 'owner-name', x: tx + 6, y: b.y + 15 }, tag).textContent = ownerLine;
-      if (shortDesc) svgEl('text', { class: 'owner-desc', x: tx + 6, y: b.y + 25 }, tag).textContent = shortDesc;
-    }
-    g.addEventListener('click', () => { state.selectedId = n.id; renderTree(); renderInspector(); renderPreview(); });
-  });
-
-  if (state.pvShowTx) {
-    state.edges.forEach((e) => {
-      const p1 = layout.positions.get(e.source), p2 = layout.positions.get(e.target);
-      if (!p1 || !p2) return;
-      const src = getNode(e.source), tgt = getNode(e.target);
-      const focus = state.pvFocus === 'all' || src?.layer === state.pvFocus || tgt?.layer === state.pvFocus || src?.id === state.selectedId || tgt?.id === state.selectedId;
-      const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
-      const dx = p2.x - p1.x, dy = p2.y - p1.y, d = Math.hypot(dx, dy) || 1;
-      const off = Math.min(24, d * 0.1);
-      const cx = mx - (dy / d) * off, cy = my + (dx / d) * off;
-      const g = svgEl('g', { class: 'pv-edge' + (focus ? '' : ' dimmed') }, gTx);
-      svgEl('path', { d: `M ${p1.x} ${p1.y} Q ${cx} ${cy} ${p2.x} ${p2.y}`, 'marker-end': 'url(#pv-arrow)' }, g);
-    });
-  }
-
-  state.nodes.filter((n) => n.layer !== 'base' && layout.positions.has(n.id)).forEach((n) => {
-    const p = layout.positions.get(n.id);
-    const focus = state.pvFocus === 'all' || n.layer === state.pvFocus || n.id === state.selectedId;
-    const g = svgEl('g', { class: `pv-node ${n.layer}` + (focus ? '' : ' dimmed') + (state.selectedId === n.id ? ' selected' : ''), transform: `translate(${p.x}, ${p.y})` }, gNodes);
-    svgEl('rect', { x: -57, y: -13, width: 114, height: 26, rx: n.layer === 'bbdd' ? 2 : 6 }, g);
-    svgEl('text', { x: 0, y: 3.5, 'text-anchor': 'middle' }, g).textContent = n.label.length > 18 ? n.label.slice(0, 17) + '…' : n.label;
-    g.addEventListener('click', () => { state.selectedId = n.id; renderTree(); renderInspector(); renderPreview(); });
+  const world = document.getElementById('pv-world');
+  if (!world || !window.CardsRenderer) return;
+  window.CardsRenderer.renderCardMap(world, { nodes: state.nodes, edges: state.edges }, {
+    useExistingBounds: false,
+    flippedCards: state.flippedCards,
+    selectedId: state.selectedId,
+    focusLayer: state.pvFocus === 'all' ? null : state.pvFocus,
+    visibleLayers: { frontend: true, backend: true, bbdd: true },
+    showTx: state.pvShowTx,
+    onSelectNode: (id) => {
+      state.selectedId = id;
+      renderTree();
+      renderInspector();
+      renderPreview();
+    },
+    onToggleCard: (id) => {
+      if (state.flippedCards.has(id)) state.flippedCards.delete(id);
+      else state.flippedCards.add(id);
+      renderPreview();
+    },
   });
 }
 

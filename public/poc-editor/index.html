@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PoC Editor: SceneTree — Mapa de Sistemas Multicapa</title>
+    <link rel="stylesheet" href="../shared/cards.css" />
     <style>
       :root {
         --bg: #0b1120;
@@ -426,26 +427,18 @@
         <!-- Right: Live Auto-layout Preview -->
         <section class="pane">
           <div class="pane-header">
-            <span>Vista previa (Auto-layout determinístico)</span>
+            <span>Vista previa (Cartas compartidas)</span>
             <div style="display: flex; gap: 5px; align-items: center;">
               <button class="focus-chip active" data-pv-focus="all">Todas</button>
               <button class="focus-chip" data-pv-focus="frontend">Frontend</button>
               <button class="focus-chip" data-pv-focus="backend">Backend</button>
               <button class="focus-chip" data-pv-focus="bbdd">BBDD</button>
               <label style="font-size: 11px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; cursor: pointer;">
-                <input id="pv-tx" type="checkbox" checked /> Conex.</label><label style="font-size: 11px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; cursor: pointer;"><input id="pv-owners" type="checkbox" checked /> Resp.
-              </label>
+                <input id="pv-tx" type="checkbox" checked /> Conex.</label><button id="pv-all-front" class="focus-chip" title="Todas en Carátula">Carátula</button><button id="pv-all-back" class="focus-chip active" title="Todas en Interior">Interior</button>
             </div>
           </div>
           <div class="preview-wrap">
-            <svg id="preview-svg" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <marker id="pv-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" />
-                </marker>
-              </defs>
-              <g id="pv-root"></g>
-            </svg>
+            <div id="pv-world" class="cm-world" style="transform: scale(0.72); margin: 8px;"></div>
           </div>
           <div id="warnings-drawer" class="warnings-drawer hidden"></div>
         </section>
@@ -453,6 +446,7 @@
     </div>
 
     <div id="toast" class="toast hidden"></div>
+    <script src="../shared/cards-renderer.js"></script>
     <script src="./app.js"></script>
   </body>
 </html>
