@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PoC Editor: SceneTree — Mapa de Sistemas Multicapa</title>
+    <style>
+      :root {
+        --bg: #0b1120;
+        --panel: #162033;
+        --panel-alt: #0f172a;
+        --border: #293548;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --base: #60a5fa;
+        --frontend: #38bdf8;
+        --backend: #c084fc;
+        --bbdd: #34d399;
+        --tx: #f59e0b;
+        --danger: #f87171;
+        --ok: #34d399;
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        overflow: hidden;
+      }
+
+      .app {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        width: 100vw;
+      }
+
+      header.topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 14px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+        flex-wrap: wrap;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .brand h1 { margin: 0; font-size: 14px; font-weight: 600; }
+      .brand a { color: var(--accent); text-decoration: none; font-size: 12px; }
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        padding: 5px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--panel-alt);
+        color: var(--text);
+        font-size: 12px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+      .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+      .btn-primary { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.5); }
+      .btn-danger:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
+
+      select.compact-select {
+        padding: 4px 6px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--panel-alt);
+        color: var(--text);
+        font-size: 12px;
+      }
+
+      .status-pill {
+        font-size: 11px;
+        padding: 3px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--panel-alt);
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .status-pill.ok { color: var(--ok); border-color: rgba(52, 211, 153, 0.4); }
+      .status-pill.warn { color: var(--tx); border-color: rgba(245, 158, 11, 0.5); }
+
+      .workspace {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 300px 340px 1fr;
+        min-height: 0;
+      }
+
+      .pane {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        border-right: 1px solid var(--border);
+        background: var(--panel);
+      }
+      .pane:last-child { border-right: none; background: var(--bg); }
+
+      .pane-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border);
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .pane-subbar {
+        display: flex;
+        gap: 5px;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--border);
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .pane-subbar input[type="search"] {
+        flex: 1;
+        min-width: 120px;
+        padding: 5px 8px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--panel-alt);
+        color: var(--text);
+        font-size: 12px;
+      }
+
+      .pane-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 8px 10px 16px;
+      }
+
+      /* SceneTree */
+      .tree-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 7px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 12px;
+        border: 1px solid transparent;
+        user-select: none;
+      }
+      .tree-row:hover { background: rgba(56, 189, 248, 0.08); }
+      .tree-row.selected {
+        background: rgba(56, 189, 248, 0.16);
+        border-color: rgba(56, 189, 248, 0.45);
+      }
+
+      .tree-toggle {
+        width: 14px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 10px;
+        flex-shrink: 0;
+      }
+
+      .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+      .dot-base { background: var(--base); }
+      .dot-frontend { background: var(--frontend); }
+      .dot-backend { background: var(--backend); }
+      .dot-bbdd { background: var(--bbdd); }
+
+      .tree-label {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .tree-type {
+        font-size: 10px;
+        color: var(--muted);
+        flex-shrink: 0;
+      }
+
+      /* Inspector */
+      .field {
+        margin-bottom: 10px;
+      }
+      .field label {
+        display: block;
+        font-size: 11px;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+      .field input,
+      .field select,
+      .field textarea {
+        width: 100%;
+        padding: 6px 8px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--panel-alt);
+        color: var(--text);
+        font-size: 12px;
+        font-family: inherit;
+      }
+      .field textarea { resize: vertical; min-height: 62px; }
+      .field-hint { font-size: 10px; color: var(--muted); margin-top: 3px; }
+      .field-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .section-divider {
+        margin: 14px 0 10px;
+        border-top: 1px solid var(--border);
+        padding-top: 10px;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+      }
+
+      .edge-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 7px;
+        margin-bottom: 6px;
+        border-radius: 6px;
+        background: var(--panel-alt);
+        border: 1px solid var(--border);
+        font-size: 11px;
+      }
+      .edge-item-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .edge-jump {
+        background: none;
+        border: none;
+        padding: 0;
+        color: var(--accent);
+        cursor: pointer;
+        font-size: 11px;
+        text-align: left;
+      }
+      .edge-jump:hover { text-decoration: underline; }
+      .edge-item input {
+        padding: 4px 6px;
+        font-size: 11px;
+        border-radius: 4px;
+        border: 1px solid var(--border);
+        background: var(--panel);
+        color: var(--text);
+      }
+
+      .add-edge-box {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px dashed var(--border);
+        margin-top: 8px;
+      }
+
+      .empty-state {
+        color: var(--muted);
+        font-size: 12px;
+        padding: 20px 6px;
+        text-align: center;
+      }
+
+      /* Preview SVG */
+      .preview-wrap {
+        flex: 1;
+        position: relative;
+        overflow: auto;
+        background: radial-gradient(circle at 25% 25%, #131d31 0%, #090e1a 100%);
+      }
+      #preview-svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        min-height: 400px;
+      }
+      .pv-territory rect { cursor: pointer; }
+      .pv-territory.macro rect { fill: rgba(30, 41, 59, 0.38); stroke: #475569; stroke-width: 2; stroke-dasharray: 7 5; }
+      .pv-territory.system rect { fill: rgba(30, 58, 138, 0.16); stroke: #3b82f6; stroke-width: 1.5; }
+      .pv-territory.subsystem rect { fill: rgba(59, 130, 246, 0.12); stroke: #60a5fa; stroke-width: 1.2; stroke-dasharray: 4 3; }
+      .pv-territory.selected rect { stroke: #fde047; stroke-width: 2.6; }
+      .pv-territory text { font-size: 12px; font-weight: 700; fill: #cbd5e1; cursor: pointer; }
+      .pv-territory.macro text { font-size: 14px; fill: #e2e8f0; }
+
+      .pv-node { cursor: pointer; transition: opacity 0.15s ease; }
+      .pv-node rect { stroke-width: 1.4; }
+      .pv-node.frontend rect { fill: #0369a1; stroke: #38bdf8; }
+      .pv-node.backend rect { fill: #6b21a8; stroke: #c084fc; }
+      .pv-node.bbdd rect { fill: #065f46; stroke: #34d399; }
+      .pv-node.dimmed { opacity: 0.16; }
+      .pv-node.selected rect { stroke: #fde047; stroke-width: 2.8; }
+      .pv-node text { fill: #f8fafc; font-size: 9.5px; font-weight: 600; pointer-events: none; }
+
+      .pv-edge { pointer-events: none; transition: opacity 0.15s ease; }
+      .pv-edge path { fill: none; stroke: #f59e0b; stroke-width: 1.4; stroke-dasharray: 4 3; }
+      .pv-edge.dimmed { opacity: 0.12; }
+
+      .focus-chip {
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        border: 1px solid var(--border);
+        background: var(--panel-alt);
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .focus-chip.active { color: var(--text); border-color: var(--accent); background: rgba(56, 189, 248, 0.14); }
+
+      .warnings-drawer {
+        border-top: 1px solid var(--border);
+        background: #1a1710;
+        color: #fde68a;
+        font-size: 11px;
+        padding: 8px 12px;
+        max-height: 110px;
+        overflow-y: auto;
+      }
+      .warnings-drawer.hidden { display: none; }
+      .warnings-drawer ul { margin: 4px 0 0; padding-left: 16px; }
+
+      .toast {
+        position: fixed;
+        bottom: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #0f172a;
+        border: 1px solid var(--accent);
+        color: var(--text);
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-size: 12px;
+        z-index: 50;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      }
+      .toast.hidden { display: none; }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <a href="../index.html">← Inicio</a>
+          <h1>Editor SceneTree (sin coordenadas manuales)</h1>
+          <span id="validation-pill" class="status-pill ok" title="Ver validaciones">✓ Válido</span>
+          <span id="draft-status" style="font-size: 11px; color: var(--muted);"></span>
+        </div>
+
+        <div class="toolbar">
+          <button id="btn-load-repo" class="btn" title="Recargar ../data.json">Cargar data.json</button>
+          <button id="btn-import" class="btn">Importar JSON</button>
+          <input id="file-input" type="file" accept="application/json,.json" hidden />
+          <select id="export-mode" class="compact-select" title="Formato de exportación">
+            <option value="semantic">Exportar: solo árbol (sin coords)</option>
+            <option value="with-layout">Exportar: con auto-layout (x,y,w,h)</option>
+          </select>
+          <button id="btn-copy" class="btn">Copiar JSON</button>
+          <button id="btn-download" class="btn btn-primary">Descargar JSON</button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <!-- Left: SceneTree -->
+        <section class="pane">
+          <div class="pane-header">
+            <span>SceneTree</span>
+            <span id="node-count" style="color: var(--muted); font-weight: 400;"></span>
+          </div>
+          <div class="pane-subbar">
+            <input id="tree-search" type="search" placeholder="Filtrar nodos..." />
+          </div>
+          <div class="pane-subbar">
+            <button id="btn-add-root" class="btn">+ Raíz</button>
+            <button id="btn-add-child" class="btn">+ Hijo</button>
+            <button id="btn-move-up" class="btn" title="Subir en el orden">↑</button>
+            <button id="btn-move-down" class="btn" title="Bajar en el orden">↓</button>
+            <button id="btn-delete" class="btn btn-danger" title="Eliminar nodo">🗑</button>
+          </div>
+          <div id="tree-container" class="pane-body"></div>
+        </section>
+
+        <!-- Center: Inspector -->
+        <section class="pane">
+          <div class="pane-header">
+            <span>Inspector</span>
+            <span id="inspector-badge" style="font-size: 11px; color: var(--muted); font-weight: 400;"></span>
+          </div>
+          <div id="inspector-body" class="pane-body"></div>
+        </section>
+
+        <!-- Right: Live Auto-layout Preview -->
+        <section class="pane">
+          <div class="pane-header">
+            <span>Vista previa (Auto-layout determinístico)</span>
+            <div style="display: flex; gap: 5px; align-items: center;">
+              <button class="focus-chip active" data-pv-focus="all">Todas</button>
+              <button class="focus-chip" data-pv-focus="frontend">Frontend</button>
+              <button class="focus-chip" data-pv-focus="backend">Backend</button>
+              <button class="focus-chip" data-pv-focus="bbdd">BBDD</button>
+              <label style="font-size: 11px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; cursor: pointer;">
+                <input id="pv-tx" type="checkbox" checked /> Conex.
+              </label>
+            </div>
+          </div>
+          <div class="preview-wrap">
+            <svg id="preview-svg" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="pv-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" />
+                </marker>
+              </defs>
+              <g id="pv-root"></g>
+            </svg>
+          </div>
+          <div id="warnings-drawer" class="warnings-drawer hidden"></div>
+        </section>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+    <script src="./app.js"></script>
+  </body>
+</html>
